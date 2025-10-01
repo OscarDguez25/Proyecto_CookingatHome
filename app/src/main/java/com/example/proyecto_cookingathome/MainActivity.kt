@@ -4,18 +4,32 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp //para cambiar el tamaño de letra
+import androidx.compose.ui.unit.sp
 import com.example.proyecto_cookingathome.ui.theme.Proyecto_CookingatHomeTheme
 
 class MainActivity : ComponentActivity() {
@@ -37,117 +51,155 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun LoginScreen() {
-    // Variables de estado para los campos
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var rememberUser by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
 
-    // Degradado estilo atardecer
-    val gradientBrush = Brush.verticalGradient(
-        colors = listOf(
-            Color(0xFF1E1E2C), // tono oscuro arriba
-            Color(0xFFFF8C42)  // naranja cálido abajo
-        )
-    )
-
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(gradientBrush)
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Usuario
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+        // Fondo con imagen (ocupa toda la pantalla)
+        Image(
+            painter = painterResource(id = R.drawable.fondo_login), // tu imagen en drawable
+            contentDescription = null,
+            contentScale = ContentScale.Crop, // recorta y llena todo el espacio
+            modifier = Modifier.fillMaxSize()
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // Título
             Text(
-                text = "Usuario:",
+                text = "Cooking at Home",
                 color = Color.White,
-                fontSize = 24.sp   // cambiar tamaño de letra
+                fontSize = 42.sp,
+                fontFamily = FontFamily(Font(R.font.adlery_trial)), // fuente personalizada
+                modifier = Modifier.padding(bottom = 32.dp)
             )
 
+            // Usuario
+            Text(
+                text = "Usuario",
+                color = Color.White,
+                fontSize = 18.sp,
+                modifier = Modifier.align(Alignment.Start)
+            )
             TextField(
                 value = username,
                 onValueChange = { username = it },
-                modifier = Modifier.weight(1f),
-                singleLine = true
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.White,
+                    unfocusedContainerColor = Color.White,
+                    disabledContainerColor = Color.White
+                )
             )
-        }
 
-        Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-        // Contraseña
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+            // Contraseña
             Text(
-                text = "Contraseña:",
+                text = "Contraseña",
                 color = Color.White,
-                fontSize = 24.sp // cambiar tamaño
+                fontSize = 18.sp,
+                modifier = Modifier.align(Alignment.Start)
             )
-
             TextField(
                 value = password,
                 onValueChange = { password = it },
-                modifier = Modifier.weight(1f),
                 singleLine = true,
-                visualTransformation = PasswordVisualTransformation()
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Checkbox de recordar usuario
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Checkbox(
-                checked = rememberUser,
-                onCheckedChange = { rememberUser = it }
-            )
-            Text(
-                text = "Recordar usuario:",
-                color = Color.White,
-                fontSize = 22.sp
+                visualTransformation = PasswordVisualTransformation(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.White,
+                    unfocusedContainerColor = Color.White,
+                    disabledContainerColor = Color.White
+                )
             )
 
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // Botón de login
-        Button(
-            onClick = {
-                if (username == "OscarDguez" && password == "Programacion123") {
-                    message = "✅ Bienvenido, $username"
-                } else {
-                    message = "❌ Datos incorrectos"
-                }
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = "Login",
-                color = Color.White,
-                fontSize = 22.sp // cambiar tamaño
-            )
-
-        }
-
-        // Mensaje de validación
-        if (message.isNotEmpty()) {
             Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = message,
-                color = if (message.contains("Bienvenido")) Color.Green else Color.Red
-            )
+
+            // Checkbox
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Checkbox(
+                    checked = rememberUser,
+                    onCheckedChange = { rememberUser = it }
+                )
+                Text(
+                    text = "Recordar usuario",
+                    color = Color.White,
+                    fontSize = 16.sp
+                )
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // Botón login
+            Button(
+                onClick = {
+                    message = if (username == "OscarDguez" && password == "Programacion123") {
+                        "✅ Bienvenido, $username"
+                    } else {
+                        "❌ Datos incorrectos"
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFFFF8C42) // naranja
+                ),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(
+                    text = "Acceder",
+                    color = Color.White,
+                    fontSize = 18.sp
+                )
+            }
+            //mensajede validacion
+            if (message.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = message,
+                    color = if (message.contains("Bienvenido")) Color.Green else Color.Red
+                )
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // Registro
+            Row {
+                Text(
+                    text = "¿No tienes cuenta? ",
+                    color = Color.White,
+                    fontSize = 16.sp
+                )
+                Text(
+                    text = "Regístrate",
+                    color = Color.Cyan,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable {
+                        // TODO: Ir a pantalla de registro
+                    }
+                )
+            }
         }
     }
 }
