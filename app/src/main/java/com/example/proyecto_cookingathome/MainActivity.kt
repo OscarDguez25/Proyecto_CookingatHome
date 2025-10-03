@@ -31,6 +31,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.proyecto_cookingathome.ui.theme.Proyecto_CookingatHomeTheme
+import android.content.Intent
+import androidx.compose.ui.platform.LocalContext
+
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,6 +54,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun LoginScreen() {
+    val context = LocalContext.current
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var rememberUser by remember { mutableStateOf(false) }
@@ -152,8 +156,10 @@ fun LoginScreen() {
             // Botón login
             Button(
                 onClick = {
-                    message = if (username == "OscarDguez" && password == "Programacion123") {
-                        "✅ Bienvenido, $username"
+                    if (username == "OscarDguez" && password == "Programacion123") {
+
+                        val intent = Intent(context, MenuActivity::class.java)
+                        context.startActivity(intent)
                     } else {
                         "❌ Datos incorrectos"
                     }
