@@ -1,21 +1,29 @@
 package com.example.proyecto_cookingathome
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.proyecto_cookingathome.ui.theme.Proyecto_CookingatHomeTheme
+
 
 class MenuActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -35,45 +43,143 @@ class MenuActivity : ComponentActivity() {
 
 @Composable
 fun MenuScreen() {
-    Box(
-        modifier = Modifier.fillMaxSize()
-    )
-    {
+    Box(modifier = Modifier.fillMaxSize()) {
+
+        // Fondo principal
         Image(
             painter = painterResource(id = R.drawable.fondo),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop // Ajusta la imagen a la pantalla
+            contentScale = ContentScale.Crop
         )
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
+        // Fondo con figuras
+        Image(
+            painter = painterResource(id = R.drawable.fondo_figuras),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize()
+        )
+
+        // x = mover a la izquierda || x- = mover a la derecha
+        // y = mover hacia bajo || y- = mover hacia arriba
+        // espacio de 80
+
+
+        // 🔹 Botón "Buscar"
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.offset(x = 120.dp, y = 140.dp)
         ) {
-            Text("🍽️ Bienvenido al Menú Principal", style = MaterialTheme.typography.headlineMedium)
+            BotonMenu(texto = "Buscar")
+            Spacer(modifier = Modifier.width(20.dp))
+            Image(
+                painter = painterResource(id = R.drawable.icono_busqueda),
+                contentDescription = "Icono Buscar",
+                modifier = Modifier.size(65.dp)
+            )
+        }
 
-            Spacer(modifier = Modifier.height(20.dp))
+        // 🔹 Botón "Biblioteca"
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.offset(x = 103.dp, y = 220.dp)
+        ) {
+            BotonMenu(texto = "Biblioteca")
+            Spacer(modifier = Modifier.width(20.dp))
+            Image(
+                painter = painterResource(id = R.drawable.icono_biblioteca),
+                contentDescription = "Icono Biblioteca",
+                modifier = Modifier.size(60.dp)
+            )
+        }
 
-            }
-            Button(
-                onClick = {
+        // 🔹 Botón "Favoritos"
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.offset(x = 75.dp, y = 300.dp)
+        ) {
+            BotonMenu(texto = "Favoritos")
+            Spacer(modifier = Modifier.width(20.dp))
+            Image(
+                painter = painterResource(id = R.drawable.icono_favorito),
+                contentDescription = "Icono Favorito",
+                modifier = Modifier.size(60.dp)
+            )
+        }
 
-                },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.Gray,
-                    contentColor = Color.Black
+        // 🔹 Botón "Galería"
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.offset(x = 30.dp, y = 380.dp)
+        ) {
+            BotonMenu(texto = "Galería")
+            Spacer(modifier = Modifier.width(20.dp))
+            Image(
+                painter = painterResource(id = R.drawable.icono_galeria),
+                contentDescription = "Icono Galería",
+                modifier = Modifier.size(60.dp)
+            )
+        }
+
+        // 🔹 Botón "Configuración"
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.offset(x = 10.dp, y = 460.dp)
+        ) {
+            BotonMenu(texto = "Configuración")
+            Spacer(modifier = Modifier.width(20.dp))
+            Image(
+                painter = painterResource(id = R.drawable.icono_configuracion),
+                contentDescription = "Icono Configuración",
+                modifier = Modifier.size(60.dp)
+            )
+        }
+    }
+}
+
+@Composable
+fun BotonMenu(texto: String) {
+    Button(
+        onClick = {
+
+        // Acción de los botones
+
+        },
+        modifier = Modifier.height(55.dp),
+        /*si se desea ajustar la anchura del boton de
+        acuerdo a la longitud de la palabra, quitar la
+        linea de arriba y sustituirla con las 3 lineas de
+        abajo y eliminar la linea ".width(170.dp)"*/
+
+        //modifier = Modifier
+        // .wrapContentWidth() // ajusta el ancho al texto
+        // .height(55.dp),
+
+
+        shape = RoundedCornerShape(25.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
+        contentPadding = PaddingValues(0.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .width(170.dp) //ajusta el boton a preferencia
+                .background(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(Color(0xFF997300), Color(0xFFFFFF00))
+                    ),
+                    shape = RoundedCornerShape(25.dp)
                 )
-            ) {
-                Text(
-                    text = "Buscar",
-                    color = Color.White,
-                    fontSize = 35.sp
-                )
-            }
+                .padding(vertical = 10.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = texto,
+                fontSize = 20.sp, //cambiar el tamaño de letra del boton
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily(Font(R.font.lt_riwaya_regular)),
+                color = Color.Black
+            )
+        }
     }
 }
 
@@ -84,3 +190,4 @@ fun MenuScreenPreview() {
         MenuScreen()
     }
 }
+//------------------------------------------
