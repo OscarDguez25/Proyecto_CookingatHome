@@ -155,7 +155,7 @@ fun LoginScreen() {
             // Botón login
             Button(
                 onClick = {
-                    if (username == "OscarDguez" && password == "Programacion123") {
+                    if (username == "Cook" && password == "Prog") {
 
                         val intent = Intent(context, MenuActivity::class.java)
                         context.startActivity(intent)

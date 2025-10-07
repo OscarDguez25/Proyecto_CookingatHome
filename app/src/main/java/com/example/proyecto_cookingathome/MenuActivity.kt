@@ -23,6 +23,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.proyecto_cookingathome.ui.theme.Proyecto_CookingatHomeTheme
+import androidx.compose.ui.platform.LocalContext
 
 
 class MenuActivity : ComponentActivity() {
@@ -60,15 +61,35 @@ fun MenuScreen() {
             modifier = Modifier.fillMaxSize()
         )
 
+        // Fondo extra
+        Image(
+            painter = painterResource(id = R.drawable.fondo_extra),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize()
+        )
+
         // x = mover a la izquierda || x- = mover a la derecha
         // y = mover hacia bajo || y- = mover hacia arriba
         // espacio de 80
 
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset(y = 50.dp), // controla altura
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Menú",
+                fontSize = 42.sp,
+                fontFamily = FontFamily(Font(R.font.lt_riwaya_regular)),
+            )
+        }
 
         // 🔹 Botón "Buscar"
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.offset(x = 120.dp, y = 140.dp)
+            modifier = Modifier.offset(x = 120.dp, y = 160.dp)
         ) {
             BotonMenu(texto = "Buscar")
             Spacer(modifier = Modifier.width(20.dp))
@@ -82,7 +103,7 @@ fun MenuScreen() {
         // 🔹 Botón "Biblioteca"
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.offset(x = 103.dp, y = 220.dp)
+            modifier = Modifier.offset(x = 103.dp, y = 240.dp)
         ) {
             BotonMenu(texto = "Biblioteca")
             Spacer(modifier = Modifier.width(20.dp))
@@ -96,7 +117,7 @@ fun MenuScreen() {
         // 🔹 Botón "Favoritos"
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.offset(x = 75.dp, y = 300.dp)
+            modifier = Modifier.offset(x = 75.dp, y = 320.dp)
         ) {
             BotonMenu(texto = "Favoritos")
             Spacer(modifier = Modifier.width(20.dp))
@@ -110,7 +131,7 @@ fun MenuScreen() {
         // 🔹 Botón "Galería"
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.offset(x = 30.dp, y = 380.dp)
+            modifier = Modifier.offset(x = 30.dp, y = 400.dp)
         ) {
             BotonMenu(texto = "Galería")
             Spacer(modifier = Modifier.width(20.dp))
@@ -124,7 +145,7 @@ fun MenuScreen() {
         // 🔹 Botón "Configuración"
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.offset(x = 10.dp, y = 460.dp)
+            modifier = Modifier.offset(x = 10.dp, y = 480.dp)
         ) {
             BotonMenu(texto = "Configuración")
             Spacer(modifier = Modifier.width(20.dp))
@@ -139,10 +160,27 @@ fun MenuScreen() {
 
 @Composable
 fun BotonMenu(texto: String) {
+    val context = LocalContext.current  // ← necesario para abrir otra actividad
     Button(
         onClick = {
 
         // Acción de los botones
+            if (texto == "Buscar") {
+                val intent = Intent(context, BuscarActivity::class.java)
+                context.startActivity(intent)
+            }
+            if (texto == "Biblioteca") {
+
+            }
+            if (texto == "Favoritos") {
+
+            }
+            if (texto == "Galería"){
+
+            }
+            if (texto == "Configuración"){
+
+            }
 
         },
         modifier = Modifier.height(55.dp),
