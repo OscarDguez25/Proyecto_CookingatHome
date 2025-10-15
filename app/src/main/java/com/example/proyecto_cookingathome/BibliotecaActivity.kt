@@ -1,5 +1,6 @@
 package com.example.proyecto_cookingathome
 
+import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -100,8 +101,7 @@ fun BibliotecaScreen() {
                     .height(100.dp)
                     .padding(16.dp) // margen desde los bordes
                     .clickable {
-                        val intent = Intent(context, MenuActivity::class.java)
-                        context.startActivity(intent)
+                        (context as? Activity)?.finish()
                     }
             )
         }

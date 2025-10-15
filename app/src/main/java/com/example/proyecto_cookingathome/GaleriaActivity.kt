@@ -1,5 +1,6 @@
 package com.example.proyecto_cookingathome
 
+import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -91,12 +92,11 @@ fun GaleriaScreen() {
                 painter = painterResource(id = R.drawable.regresar),
                 contentDescription = "Icono Regresar",
                 modifier = Modifier
-                    .width(100.dp)
-                    .height(100.dp)
+                    .width(115.dp)
+                    .height(115.dp)
                     .padding(16.dp) // margen desde los bordes
                     .clickable {
-                        val intent = Intent(context, MenuActivity::class.java)
-                        context.startActivity(intent)
+                        (context as? Activity)?.finish()
                     }
             )
         }
