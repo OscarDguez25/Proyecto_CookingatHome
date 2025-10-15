@@ -219,6 +219,7 @@ fun LoginScreen() {
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.clickable {
                         // TODO: Ir a pantalla de registro
+
                     }
                 )
             }

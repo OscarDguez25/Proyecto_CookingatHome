@@ -170,16 +170,20 @@ fun BotonMenu(texto: String) {
                 context.startActivity(intent)
             }
             if (texto == "Biblioteca") {
-
+                val intent = Intent(context, BibliotecaActivity::class.java)
+                context.startActivity(intent)
             }
             if (texto == "Favoritos") {
-
+                val intent = Intent(context, FavoritosActivity::class.java)
+                context.startActivity(intent)
             }
             if (texto == "Galería"){
-
+                val intent = Intent(context, GaleriaActivity::class.java)
+                context.startActivity(intent)
             }
             if (texto == "Configuración"){
-
+                val intent = Intent(context, ConfiguracionActivity::class.java)
+                context.startActivity(intent)
             }
 
         },

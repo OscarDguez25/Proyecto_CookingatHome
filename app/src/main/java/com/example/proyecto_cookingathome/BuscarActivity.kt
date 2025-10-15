@@ -5,20 +5,18 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,6 +41,7 @@ class BuscarActivity : ComponentActivity() {
 
 @Composable
 fun BuscarScreen() {
+    val context = LocalContext.current
     Box(modifier = Modifier.fillMaxSize()) {
 
         // Fondo principal
@@ -82,6 +81,25 @@ fun BuscarScreen() {
                 text = "Buscar",
                 fontSize = 42.sp,
                 fontFamily = FontFamily(Font(R.font.lt_riwaya_regular)),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .offset(x = 10.dp, y = -10.dp), // controla altura
+            contentAlignment = Alignment.BottomStart // coloca el contenido abajo a la izquierda
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.regresar),
+                contentDescription = "Icono Regresar",
+                modifier = Modifier
+                    .width(100.dp)
+                    .height(100.dp)
+                    .padding(16.dp) // margen desde los bordes
+                    .clickable {
+                        val intent = Intent(context, MenuActivity::class.java)
+                        context.startActivity(intent)
+                    }
             )
         }
     }
