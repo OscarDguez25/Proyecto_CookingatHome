@@ -59,6 +59,14 @@ fun LoginScreen() {
     var rememberUser by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
 
+    LaunchedEffect(message) {
+        if (message.isNotEmpty()) {
+            kotlinx.coroutines.delay(2500)
+            message = ""
+        }
+    }
+
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -156,11 +164,11 @@ fun LoginScreen() {
             Button(
                 onClick = {
                     if (username == "Cook" && password == "Prog") {
-
+                        message = "✅ Bienvenido, $username"
                         val intent = Intent(context, MenuActivity::class.java)
                         context.startActivity(intent)
                     } else {
-                        "❌ Datos incorrectos"
+                        message = "❌ Datos incorrectos"
                     }
                 },
                 modifier = Modifier
@@ -218,8 +226,8 @@ fun LoginScreen() {
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.clickable {
-                        // TODO: Ir a pantalla de registro
-
+                        val intent = Intent(context, RegistroActivity::class.java)
+                        context.startActivity(intent)
                     }
                 )
             }
