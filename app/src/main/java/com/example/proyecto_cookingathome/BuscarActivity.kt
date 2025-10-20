@@ -53,12 +53,6 @@ fun BuscarScreen() {
             contentScale = ContentScale.Crop
         )
 
-        // Fondo con figuras
-        Image(
-            painter = painterResource(id = R.drawable.fondo_figuras),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize()
-        )
 
         // Fondo extra
         Image(
