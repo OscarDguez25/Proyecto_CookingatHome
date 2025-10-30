@@ -1,12 +1,7 @@
 package com.example.proyecto_cookingathome
+//import androidx.compose.ui.tooling.preview.Preview
 
-import android.content.ContentValues
-import android.content.Context
-import android.content.Intent
-import android.database.sqlite.SQLiteDatabase
-import android.database.sqlite.SQLiteOpenHelper
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -16,27 +11,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,33 +47,21 @@ class RegistroActivity : ComponentActivity() {
     }
 }
 
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RegistroScreen() {
-    val context = LocalContext.current
-    val dbHelper = DatabaseHelper(context)
-
-    var username by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var confirmPassword by remember { mutableStateOf("") }
+    var nombre by remember { mutableStateOf("") }
+    var contrasena by remember { mutableStateOf("") }
+    var confirmarContrasena by remember { mutableStateOf("") }
     var correo by remember { mutableStateOf("") }
-    var showPassword by remember { mutableStateOf(false) }
-    var showConfirmPassword by remember { mutableStateOf(false) }
+    var rolSeleccionado by remember { mutableStateOf("") }
+    var mostrarContrasena by remember { mutableStateOf(false) }
+    var mostrarConfirmar by remember { mutableStateOf(false) }
+    val listaRoles = listOf("Administrador", "Usuario", "Invitado") // temporal
 
-    // ComboBox
-    var roles by remember { mutableStateOf(listOf<Pair<Int, String>>()) }
-    var expanded by remember { mutableStateOf(false) }
-    var selectedRolId by remember { mutableStateOf<Int?>(null) }
-    var selectedRolNombre by remember { mutableStateOf("") }
-
-    // Cargar roles desde la BD
-    LaunchedEffect(Unit) {
-        roles = dbHelper.obtenerRoles()
-    }
-
-    Box(
-        modifier = Modifier.fillMaxSize()
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Fondo con imagen
         Image(
             painter = painterResource(id = R.drawable.fondo_login),
             contentDescription = null,
@@ -99,113 +73,52 @@ fun RegistroScreen() {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(24.dp),
-            verticalArrangement = Arrangement.Top,
+            verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+
             // Título
             Text(
-                text = "¡Bienvenido!",
+                text = "¡Regístro!",
                 color = Color.White,
                 fontSize = 42.sp,
                 fontFamily = FontFamily(Font(R.font.adlery_trial)),
-                modifier = Modifier.padding(top = 10.dp)
+                modifier = Modifier.padding(bottom = 32.dp)
+            )
+
+            // Nombre
+            LabelAndTextField(label = "Nombre", value = nombre, onValueChange = { nombre = it })
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Contraseña
+            LabelAndPasswordField(
+                label = "Contraseña",
+                value = contrasena,
+                onValueChange = { contrasena = it },
+                mostrar = mostrarContrasena,
+                onMostrarChange = { mostrarContrasena = it }
             )
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Nombre
-            Text(
-                text = "Nombre",
-                color = Color.White,
-                fontSize = 18.sp,
-                modifier = Modifier.align(Alignment.Start)
-            )
-            TextField(
-                value = username,
-                onValueChange = { username = it },
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White
-                )
+            // Confirmar Contraseña
+            LabelAndPasswordField(
+                label = "Confirmar Contraseña",
+                value = confirmarContrasena,
+                onValueChange = { confirmarContrasena = it },
+                mostrar = mostrarConfirmar,
+                onMostrarChange = { mostrarConfirmar = it }
             )
 
-            // Contraseña
-            Text(
-                text = "Contraseña",
-                color = Color.White,
-                fontSize = 18.sp,
-                modifier = Modifier.align(Alignment.Start)
-            )
-            TextField(
-                value = password,
-                onValueChange = { password = it },
-                singleLine = true,
-                visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White
-                )
-            )
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = showPassword, onCheckedChange = { showPassword = it })
-                Text("Mostrar contraseña", color = Color.White, fontSize = 16.sp)
-            }
-
-            // Confirmar contraseña
-            Text(
-                text = "Confirmar Contraseña",
-                color = Color.White,
-                fontSize = 18.sp,
-                modifier = Modifier.align(Alignment.Start)
-            )
-            TextField(
-                value = confirmPassword,
-                onValueChange = { confirmPassword = it },
-                singleLine = true,
-                visualTransformation = if (showConfirmPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White
-                )
-            )
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = showConfirmPassword, onCheckedChange = { showConfirmPassword = it })
-                Text("Mostrar contraseña", color = Color.White, fontSize = 16.sp)
-            }
+            Spacer(modifier = Modifier.height(10.dp))
 
             // Correo
-            Text(
-                text = "Correo",
-                color = Color.White,
-                fontSize = 18.sp,
-                modifier = Modifier.align(Alignment.Start)
-            )
-            TextField(
-                value = correo,
-                onValueChange = { correo = it },
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White
-                )
-            )
+            LabelAndTextField(label = "Correo", value = correo, onValueChange = { correo = it })
 
-            // ComboBox de Roles
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Rol (ComboBox)
             Text(
                 text = "Rol",
                 color = Color.White,
@@ -213,35 +126,26 @@ fun RegistroScreen() {
                 modifier = Modifier.align(Alignment.Start)
             )
 
-            ExposedDropdownMenuBox(
-                expanded = expanded,
-                onExpandedChange = { expanded = !expanded }
+            var expanded by remember { mutableStateOf(false) }
+            Box(modifier = Modifier
+                .fillMaxWidth()
+                .background(Color.White, shape = RoundedCornerShape(8.dp))
+                .clickable { expanded = true }
+                .padding(12.dp)
             ) {
-                TextField(
-                    value = selectedRolNombre,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Selecciona un rol") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                    modifier = Modifier
-                        .menuAnchor()
-                        .fillMaxWidth(),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White
-                    )
+                Text(
+                    text = if (rolSeleccionado.isEmpty()) "Selecciona un rol" else rolSeleccionado,
+                    color = Color.Black
                 )
-
-                ExposedDropdownMenu(
+                DropdownMenu(
                     expanded = expanded,
                     onDismissRequest = { expanded = false }
                 ) {
-                    roles.forEach { rol ->
+                    listaRoles.forEach { rol ->
                         DropdownMenuItem(
-                            text = { Text(rol.second) },
+                            text = { Text(rol) },
                             onClick = {
-                                selectedRolId = rol.first
-                                selectedRolNombre = rol.second
+                                rolSeleccionado = rol
                                 expanded = false
                             }
                         )
@@ -249,21 +153,12 @@ fun RegistroScreen() {
                 }
             }
 
-            Spacer(modifier = Modifier.height(25.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
             // Botón Registrar
             Button(
                 onClick = {
-                    if (username.isNotEmpty() && password == confirmPassword && selectedRolId != null) {
-                        val exito = dbHelper.insertarUsuario(username, password, correo, selectedRolId!!)
-                        if (exito) {
-                            Toast.makeText(context, "✅ Usuario registrado correctamente", Toast.LENGTH_SHORT).show()
-                        } else {
-                            Toast.makeText(context, "❌ Error al registrar usuario", Toast.LENGTH_SHORT).show()
-                        }
-                    } else {
-                        Toast.makeText(context, "⚠️ Verifica los datos", Toast.LENGTH_SHORT).show()
-                    }
+                    // Aquí más adelante se implementará el INSERT en SQLite
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -277,7 +172,10 @@ fun RegistroScreen() {
                         .fillMaxSize()
                         .background(
                             brush = Brush.horizontalGradient(
-                                colors = listOf(Color(0xFFFF8C42), Color(0xFFE53935))
+                                colors = listOf(
+                                    Color(0xFFFF8C42), // naranja
+                                    Color(0xFFE53935)  // rojo
+                                )
                             ),
                             shape = RoundedCornerShape(30.dp)
                         ),
@@ -287,10 +185,61 @@ fun RegistroScreen() {
                         text = "Registrar",
                         color = Color.White,
                         fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
                     )
                 }
             }
+        }
+    }
+}
+
+// ---------- COMPONENTES REUTILIZABLES -----------------
+
+@Composable
+fun LabelAndTextField(label: String, value: String, onValueChange: (String) -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(text = label, color = Color.White, fontSize = 18.sp)
+        TextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = Color.White,
+                unfocusedContainerColor = Color.White
+            )
+        )
+    }
+}
+
+@Composable
+fun LabelAndPasswordField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    mostrar: Boolean,
+    onMostrarChange: (Boolean) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(text = label, color = Color.White, fontSize = 18.sp)
+        TextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            visualTransformation = if (mostrar) VisualTransformation.None else PasswordVisualTransformation(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = Color.White,
+                unfocusedContainerColor = Color.White
+            )
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = mostrar, onCheckedChange = { onMostrarChange(it) })
+            Text(text = "Mostrar contraseña", color = Color.White, fontSize = 14.sp)
         }
     }
 }
@@ -302,3 +251,10 @@ fun RegistroScreenPreview() {
         RegistroScreen()
     }
 }
+//--------------------------------------
+
+//--------------------------------------
+//--------------------------------------
+//--------------------------------------
+//--------------------------------------
+//--------------------------------------

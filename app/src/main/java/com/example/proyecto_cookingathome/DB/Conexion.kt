@@ -28,6 +28,10 @@ class Conexion(context: Context) : SQLiteOpenHelper(
         db.execSQL("INSERT INTO roles (rol) VALUES ('Administrador')")
         db.execSQL("INSERT INTO roles (rol) VALUES ('Usuario')")
         db.execSQL("INSERT INTO roles (rol) VALUES ('Invitado')")
+
+
+        // Insertar configuración predeterminada
+        db.execSQL("INSERT INTO configuracion (idioma, tema, notificaciones) VALUES ('Español', 'Clásico', 1)")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {

@@ -220,4 +220,229 @@ class DBManager(context: Context) {
         return formato.format(java.util.Date())
     }
 
+
+
+    // ----------------- CRUD ROLES -----------------------------------------------
+    fun insertarRol(rol: String): Long {
+        val valores = android.content.ContentValues().apply {
+            put("rol", rol)
+        }
+        return baseDeDatos?.insert("roles", null, valores) ?: -1
+    }
+
+    fun obtenerRoles(): android.database.Cursor? {
+        return baseDeDatos?.rawQuery("SELECT * FROM roles", null)
+    }
+
+    fun actualizarRol(idRol: Int, nuevoRol: String): Int {
+        val valores = android.content.ContentValues().apply {
+            put("rol", nuevoRol)
+        }
+        return baseDeDatos?.update("roles", valores, "idRol = ?", arrayOf(idRol.toString())) ?: 0
+    }
+
+    fun eliminarRol(idRol: Int): Int {
+        return baseDeDatos?.delete("roles", "idRol = ?", arrayOf(idRol.toString())) ?: 0
+    }
+
+
+
+    // ----------------- CRUD CONFIGURACIÓN -----------------------------------------------
+    fun insertarConfiguracion(idioma: String, tema: String, notificaciones: Int): Long {
+        val valores = android.content.ContentValues().apply {
+            put("idioma", idioma)
+            put("tema", tema)
+            put("notificaciones", notificaciones)
+        }
+        return baseDeDatos?.insert("configuracion", null, valores) ?: -1
+    }
+
+    fun obtenerConfiguraciones(): android.database.Cursor? {
+        return baseDeDatos?.rawQuery("SELECT * FROM configuracion", null)
+    }
+
+    fun actualizarConfiguracion(idConfiguracion: Int, idioma: String, tema: String, notificaciones: Int): Int {
+        val valores = android.content.ContentValues().apply {
+            put("idioma", idioma)
+            put("tema", tema)
+            put("notificaciones", notificaciones)
+        }
+        return baseDeDatos?.update("configuracion", valores, "idConfiguracion = ?", arrayOf(idConfiguracion.toString())) ?: 0
+    }
+
+    fun eliminarConfiguracion(idConfiguracion: Int): Int {
+        return baseDeDatos?.delete("configuracion", "idConfiguracion = ?", arrayOf(idConfiguracion.toString())) ?: 0
+    }
+
+
+
+
+    // ----------------- CRUD RECETA -----------------------------------------------
+    fun insertarReceta(
+        nombre: String,
+        descripcion: String,
+        fechaCreacion: String,
+        fechaModificacion: String,
+        idUsuario: Int,
+        tiempoPreparacion: String,
+        tipoPlatillo: String
+    ): Long {
+        val valores = android.content.ContentValues().apply {
+            put("nombre", nombre)
+            put("descripcion", descripcion)
+            put("fechaCreacion", fechaCreacion)
+            put("fechaModificacion", fechaModificacion)
+            put("idUsuario", idUsuario)
+            put("tiempoPreparacion", tiempoPreparacion)
+            put("tipoPlatillo", tipoPlatillo)
+        }
+        return baseDeDatos?.insert("receta", null, valores) ?: -1
+    }
+
+    fun obtenerRecetas(): android.database.Cursor? {
+        return baseDeDatos?.rawQuery("SELECT * FROM receta", null)
+    }
+
+    fun actualizarReceta(idReceta: Int, nuevaDescripcion: String, nuevoTiempo: String): Int {
+        val valores = android.content.ContentValues().apply {
+            put("descripcion", nuevaDescripcion)
+            put("tiempoPreparacion", nuevoTiempo)
+            put("fechaModificacion", obtenerFechaActual())
+        }
+        return baseDeDatos?.update("receta", valores, "idReceta = ?", arrayOf(idReceta.toString())) ?: 0
+    }
+
+    fun eliminarReceta(idReceta: Int): Int {
+        return baseDeDatos?.delete("receta", "idReceta = ?", arrayOf(idReceta.toString())) ?: 0
+    }
+
+
+
+
+    // ----------------- CRUD INGREDIENTE -----------------------------------------------
+    fun insertarIngrediente(nombre: String, cantidad: String, unidad: String, idReceta: Int): Long {
+        val valores = android.content.ContentValues().apply {
+            put("nombre", nombre)
+            put("cantidad", cantidad)
+            put("unidadMedida", unidad)
+            put("idReceta", idReceta)
+        }
+        return baseDeDatos?.insert("ingrediente", null, valores) ?: -1
+    }
+
+    fun obtenerIngredientesPorReceta(idReceta: Int): android.database.Cursor? {
+        return baseDeDatos?.rawQuery("SELECT * FROM ingrediente WHERE idReceta = ?", arrayOf(idReceta.toString()))
+    }
+
+    fun actualizarIngrediente(idIngrediente: Int, cantidad: String, unidad: String): Int {
+        val valores = android.content.ContentValues().apply {
+            put("cantidad", cantidad)
+            put("unidadMedida", unidad)
+        }
+        return baseDeDatos?.update("ingrediente", valores, "idIngrediente = ?", arrayOf(idIngrediente.toString())) ?: 0
+    }
+
+    fun eliminarIngrediente(idIngrediente: Int): Int {
+        return baseDeDatos?.delete("ingrediente", "idIngrediente = ?", arrayOf(idIngrediente.toString())) ?: 0
+    }
+
+
+
+    // ----------------- CRUD FAVORITOS -----------------------------------------------
+    fun insertarFavorito(idUsuario: Int, idReceta: Int, fecha: String): Long {
+        val valores = android.content.ContentValues().apply {
+            put("idUsuario", idUsuario)
+            put("idReceta", idReceta)
+            put("fechaGuardado", fecha)
+        }
+        return baseDeDatos?.insert("favoritos", null, valores) ?: -1
+    }
+
+    fun obtenerFavoritosPorUsuario(idUsuario: Int): android.database.Cursor? {
+        return baseDeDatos?.rawQuery("SELECT * FROM favoritos WHERE idUsuario = ?", arrayOf(idUsuario.toString()))
+    }
+
+    fun eliminarFavorito(idFavorito: Int): Int {
+        return baseDeDatos?.delete("favoritos", "idFavorito = ?", arrayOf(idFavorito.toString())) ?: 0
+    }
+
+
+
+    // ----------------- CRUD VIDEO -----------------------------------------------
+    fun insertarVideo(url: String, idReceta: Int, fecha: String): Long {
+        val valores = android.content.ContentValues().apply {
+            put("url", url)
+            put("idReceta", idReceta)
+            put("fechaSubida", fecha)
+        }
+        return baseDeDatos?.insert("video", null, valores) ?: -1
+    }
+
+    fun obtenerVideosPorReceta(idReceta: Int): android.database.Cursor? {
+        return baseDeDatos?.rawQuery("SELECT * FROM video WHERE idReceta = ?", arrayOf(idReceta.toString()))
+    }
+
+    fun eliminarVideo(idVideo: Int): Int {
+        return baseDeDatos?.delete("video", "idVideo = ?", arrayOf(idVideo.toString())) ?: 0
+    }
+
+    // ----------------- CRUD FOTO -----------------------------------------------
+    fun insertarFoto(url: String, idReceta: Int, fecha: String): Long {
+        val valores = android.content.ContentValues().apply {
+            put("url", url)
+            put("idReceta", idReceta)
+            put("fechaSubida", fecha)
+        }
+        return baseDeDatos?.insert("foto", null, valores) ?: -1
+    }
+
+    fun obtenerFotosPorReceta(idReceta: Int): android.database.Cursor? {
+        return baseDeDatos?.rawQuery("SELECT * FROM foto WHERE idReceta = ?", arrayOf(idReceta.toString()))
+    }
+
+    fun eliminarFoto(idFoto: Int): Int {
+        return baseDeDatos?.delete("foto", "idFoto = ?", arrayOf(idFoto.toString())) ?: 0
+    }
+
+    // ----------------- CRUD AUDIO -----------------------------------------------
+    fun insertarAudio(url: String, idReceta: Int, fecha: String): Long {
+        val valores = android.content.ContentValues().apply {
+            put("url", url)
+            put("idReceta", idReceta)
+            put("fechaSubida", fecha)
+        }
+        return baseDeDatos?.insert("audio", null, valores) ?: -1
+    }
+
+    fun obtenerAudiosPorReceta(idReceta: Int): android.database.Cursor? {
+        return baseDeDatos?.rawQuery("SELECT * FROM audio WHERE idReceta = ?", arrayOf(idReceta.toString()))
+    }
+
+    fun eliminarAudio(idAudio: Int): Int {
+        return baseDeDatos?.delete("audio", "idAudio = ?", arrayOf(idAudio.toString())) ?: 0
+    }
+
+
+
+    // ----------------- CRUD COMENTARIO -----------------------------------------------
+    fun insertarComentario(idUsuario: Int, idReceta: Int, texto: String, fecha: String): Long {
+        val valores = android.content.ContentValues().apply {
+            put("idUsuario", idUsuario)
+            put("idReceta", idReceta)
+            put("textoComentario", texto)
+            put("fechaComentario", fecha)
+        }
+        return baseDeDatos?.insert("comentario", null, valores) ?: -1
+    }
+
+    fun obtenerComentariosPorReceta(idReceta: Int): android.database.Cursor? {
+        return baseDeDatos?.rawQuery("SELECT * FROM comentario WHERE idReceta = ?", arrayOf(idReceta.toString()))
+    }
+
+    fun eliminarComentario(idComentario: Int): Int {
+        return baseDeDatos?.delete("comentario", "idComentario = ?", arrayOf(idComentario.toString())) ?: 0
+    }
+
+
+
 }
