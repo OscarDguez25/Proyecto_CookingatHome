@@ -25,10 +25,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextAlign
+//import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.proyecto_cookingathome.DB.DBManager
 import com.example.proyecto_cookingathome.ui.theme.Proyecto_CookingatHomeTheme
 import android.content.Intent
 import androidx.compose.ui.platform.LocalContext
@@ -163,13 +164,20 @@ fun LoginScreen() {
             // Botón login
             Button(
                 onClick = {
-                    if (username == "Cook" && password == "Prog") {
+                    val dbManager = DBManager(context)
+                    dbManager.abrir()
+
+                    val usuarioExiste = dbManager.verificarUsuario(username, password)
+
+                    if (usuarioExiste) {
                         message = "✅ Bienvenido, $username"
                         val intent = Intent(context, MenuActivity::class.java)
                         context.startActivity(intent)
                     } else {
-                        message = "❌ Datos incorrectos"
+                        message = "❌ Usuario o contraseña incorrectos"
                     }
+
+                    dbManager.cerrar()
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -200,6 +208,7 @@ fun LoginScreen() {
                     )
                 }
             }
+
 
 
             //mensajede validacion

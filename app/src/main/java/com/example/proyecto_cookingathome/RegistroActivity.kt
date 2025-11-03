@@ -1,7 +1,10 @@
 package com.example.proyecto_cookingathome
 //import androidx.compose.ui.tooling.preview.Preview
 
+
+import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -17,15 +20,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
+//import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.proyecto_cookingathome.DB.DBManager
 import com.example.proyecto_cookingathome.ui.theme.Proyecto_CookingatHomeTheme
 import java.text.SimpleDateFormat
 import java.util.*
@@ -47,10 +52,13 @@ class RegistroActivity : ComponentActivity() {
     }
 }
 
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RegistroScreen() {
+    val context = LocalContext.current
+    val dbManager = remember { DBManager(context).abrir() }
+
+    // Campos del formulario
     var nombre by remember { mutableStateOf("") }
     var contrasena by remember { mutableStateOf("") }
     var confirmarContrasena by remember { mutableStateOf("") }
@@ -58,7 +66,24 @@ fun RegistroScreen() {
     var rolSeleccionado by remember { mutableStateOf("") }
     var mostrarContrasena by remember { mutableStateOf(false) }
     var mostrarConfirmar by remember { mutableStateOf(false) }
-    val listaRoles = listOf("Administrador", "Usuario", "Invitado") // temporal
+
+    // Lista de roles obtenida de la BD
+    var listaRoles by remember { mutableStateOf(listOf<String>()) }
+
+    // Cargar roles desde la base de datos
+    LaunchedEffect(Unit) {
+        val cursor = dbManager.obtenerRoles()
+        val roles = mutableListOf<String>()
+        cursor?.let {
+            while (it.moveToNext()) {
+                val id = it.getInt(it.getColumnIndexOrThrow("idRol"))
+                val rol = it.getString(it.getColumnIndexOrThrow("rol"))
+                roles.add("$id,$rol")
+            }
+            it.close()
+        }
+        listaRoles = roles
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         // Fondo con imagen
@@ -76,22 +101,19 @@ fun RegistroScreen() {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-
             // Título
             Text(
-                text = "¡Regístro!",
+                text = "¡Registro!",
                 color = Color.White,
                 fontSize = 42.sp,
                 fontFamily = FontFamily(Font(R.font.adlery_trial)),
                 modifier = Modifier.padding(bottom = 32.dp)
             )
 
-            // Nombre
+            // Campos de entrada
             LabelAndTextField(label = "Nombre", value = nombre, onValueChange = { nombre = it })
-
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Contraseña
             LabelAndPasswordField(
                 label = "Contraseña",
                 value = contrasena,
@@ -99,10 +121,8 @@ fun RegistroScreen() {
                 mostrar = mostrarContrasena,
                 onMostrarChange = { mostrarContrasena = it }
             )
-
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Confirmar Contraseña
             LabelAndPasswordField(
                 label = "Confirmar Contraseña",
                 value = confirmarContrasena,
@@ -110,12 +130,9 @@ fun RegistroScreen() {
                 mostrar = mostrarConfirmar,
                 onMostrarChange = { mostrarConfirmar = it }
             )
-
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Correo
             LabelAndTextField(label = "Correo", value = correo, onValueChange = { correo = it })
-
             Spacer(modifier = Modifier.height(10.dp))
 
             // Rol (ComboBox)
@@ -127,11 +144,12 @@ fun RegistroScreen() {
             )
 
             var expanded by remember { mutableStateOf(false) }
-            Box(modifier = Modifier
-                .fillMaxWidth()
-                .background(Color.White, shape = RoundedCornerShape(8.dp))
-                .clickable { expanded = true }
-                .padding(12.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color.White, shape = RoundedCornerShape(8.dp))
+                    .clickable { expanded = true }
+                    .padding(12.dp)
             ) {
                 Text(
                     text = if (rolSeleccionado.isEmpty()) "Selecciona un rol" else rolSeleccionado,
@@ -158,7 +176,49 @@ fun RegistroScreen() {
             // Botón Registrar
             Button(
                 onClick = {
-                    // Aquí más adelante se implementará el INSERT en SQLite
+                    if (nombre.isEmpty() || contrasena.isEmpty() || confirmarContrasena.isEmpty() ||
+                        correo.isEmpty() || rolSeleccionado.isEmpty()
+                    ) {
+                        Toast.makeText(context, "❌ Todos los campos son obligatorios", Toast.LENGTH_SHORT).show()
+                    } else if (contrasena != confirmarContrasena) {
+                        Toast.makeText(context, "❌ Las contraseñas no coinciden", Toast.LENGTH_SHORT).show()
+                    } else {
+                        // Verificar si el usuario ya existe
+                        val cursor = dbManager.obtenerUsuarioPorNombre(nombre)
+                        val existe = (cursor?.count ?: 0) > 0
+                        cursor?.close()
+
+                        if (existe) {
+                            Toast.makeText(context, "⚠️ El usuario ya existe", Toast.LENGTH_SHORT).show()
+                        } else {
+                            // Extraer idRol del texto (ejemplo: "2,Usuario" -> "2")
+                            val idRol = rolSeleccionado.substringBefore(",").toInt()
+
+                            // Obtener fecha actual
+                            val fechaActual = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
+
+                            // Insertar nuevo usuario
+                            val resultado = dbManager.insertarUsuario(
+                                nombre = nombre,
+                                contrasena = contrasena,
+                                correo = correo,
+                                descripcion = "vacio",
+                                genero = "vacio",
+                                idRol = idRol,
+                                fechaCreacion = fechaActual,
+                                fechaModificacion = fechaActual,
+                                idConfiguracion = 1
+                            )
+
+                            if (resultado > 0) {
+                                Toast.makeText(context, "✅ Registro exitoso", Toast.LENGTH_SHORT).show()
+                                val intent = Intent(context, MainActivity::class.java)
+                                context.startActivity(intent)
+                            } else {
+                                Toast.makeText(context, "❌ Error al registrar usuario", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -173,8 +233,8 @@ fun RegistroScreen() {
                         .background(
                             brush = Brush.horizontalGradient(
                                 colors = listOf(
-                                    Color(0xFFFF8C42), // naranja
-                                    Color(0xFFE53935)  // rojo
+                                    Color(0xFFFF8C42),
+                                    Color(0xFFE53935)
                                 )
                             ),
                             shape = RoundedCornerShape(30.dp)
@@ -252,9 +312,8 @@ fun RegistroScreenPreview() {
     }
 }
 //--------------------------------------
+//--------------------------------------
+//--------------------------------------
+//--------------------------------------
 
-//--------------------------------------
-//--------------------------------------
-//--------------------------------------
-//--------------------------------------
-//--------------------------------------
+//-------------------------------------- Context

@@ -179,7 +179,7 @@ class DBManager(context: Context) {
     // READ: Verificar login de usuario
     fun verificarUsuario(nombre: String, contrasena: String): Boolean {
         val cursor = baseDeDatos?.rawQuery(
-            "SELECT * FROM usuario WHERE nombre = ? AND contraseña = ?",
+            "SELECT * FROM usuario WHERE nombre = ? AND contrasena = ?",
             arrayOf(nombre, contrasena)
         )
         val existe = cursor?.count ?: 0 > 0
