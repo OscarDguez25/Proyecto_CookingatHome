@@ -1,6 +1,4 @@
 package com.example.proyecto_cookingathome
-//import androidx.compose.ui.tooling.preview.Preview
-
 
 import android.content.Intent
 import android.os.Bundle
@@ -313,7 +311,3 @@ fun RegistroScreenPreview() {
 }
 //--------------------------------------
 //--------------------------------------
-//--------------------------------------
-//--------------------------------------
-
-//-------------------------------------- Context

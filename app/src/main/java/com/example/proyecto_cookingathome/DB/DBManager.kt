@@ -4,6 +4,8 @@ import android.content.Context
 import android.database.SQLException
 import android.database.sqlite.SQLiteDatabase
 
+// para ver el contenido de la base de datos, acceder al App inspection del programa
+
 class DBManager(context: Context) {
     companion object {
         const val DB_NAME = "cooking_at_home.db"
@@ -51,6 +53,7 @@ class DBManager(context: Context) {
                 idReceta INTEGER PRIMARY KEY AUTOINCREMENT,
                 nombre TEXT NOT NULL,
                 descripcion TEXT,
+                pasosPreparacion TEXT,
                 fechaCreacion TEXT,
                 fechaModificacion TEXT,
                 idUsuario INTEGER,
@@ -221,6 +224,20 @@ class DBManager(context: Context) {
     }
 
 
+    fun obtenerIdUsuario(nombre: String, contrasena: String): Int {
+        val cursor = baseDeDatos?.rawQuery(
+            "SELECT idUsuario FROM usuario WHERE nombre = ? AND contrasena = ?",
+            arrayOf(nombre, contrasena)
+        )
+        var idUsuario = -1
+        if (cursor?.moveToFirst() == true) {
+            idUsuario = cursor.getInt(0)
+        }
+        cursor?.close()
+        return idUsuario
+    }
+
+
 
     // ----------------- CRUD ROLES -----------------------------------------------
     fun insertarRol(rol: String): Long {
@@ -281,6 +298,7 @@ class DBManager(context: Context) {
     fun insertarReceta(
         nombre: String,
         descripcion: String,
+        pasosPreparacion: String,
         fechaCreacion: String,
         fechaModificacion: String,
         idUsuario: Int,
@@ -290,6 +308,7 @@ class DBManager(context: Context) {
         val valores = android.content.ContentValues().apply {
             put("nombre", nombre)
             put("descripcion", descripcion)
+            put("pasosPreparacion", pasosPreparacion)
             put("fechaCreacion", fechaCreacion)
             put("fechaModificacion", fechaModificacion)
             put("idUsuario", idUsuario)
@@ -299,14 +318,41 @@ class DBManager(context: Context) {
         return baseDeDatos?.insert("receta", null, valores) ?: -1
     }
 
+    // Obtener recetas por usuario específico
+    fun obtenerRecetasPorUsuario(idUsuario: Int): android.database.Cursor? {
+        return baseDeDatos?.rawQuery(
+            "SELECT * FROM receta WHERE idUsuario = ? ORDER BY fechaCreacion DESC",
+            arrayOf(idUsuario.toString())
+        )
+    }
+
+    // Obtener una receta específica por su ID
+    fun obtenerRecetaPorId(idReceta: Int): android.database.Cursor? {
+        return baseDeDatos?.rawQuery(
+            "SELECT * FROM receta WHERE idReceta = ?",
+            arrayOf(idReceta.toString())
+        )
+    }
+
+    // Actualizar nombre de receta (función que faltaba)
+    fun actualizarNombreReceta(idReceta: Int, nuevoNombre: String): Int {
+        val valores = android.content.ContentValues().apply {
+            put("nombre", nuevoNombre)
+            put("fechaModificacion", obtenerFechaActual())
+        }
+        return baseDeDatos?.update("receta", valores, "idReceta = ?", arrayOf(idReceta.toString())) ?: 0
+    }
+
     fun obtenerRecetas(): android.database.Cursor? {
         return baseDeDatos?.rawQuery("SELECT * FROM receta", null)
     }
 
-    fun actualizarReceta(idReceta: Int, nuevaDescripcion: String, nuevoTiempo: String): Int {
+    fun actualizarReceta(idReceta: Int, nuevaDescripcion: String, nuevaPreparacion: String, nuevoTiempo: String, nuevoTipoPlatillo: String): Int {
         val valores = android.content.ContentValues().apply {
             put("descripcion", nuevaDescripcion)
+            put("pasosPreparacion", nuevaPreparacion)
             put("tiempoPreparacion", nuevoTiempo)
+            put("tipoPlatillo", nuevoTipoPlatillo)
             put("fechaModificacion", obtenerFechaActual())
         }
         return baseDeDatos?.update("receta", valores, "idReceta = ?", arrayOf(idReceta.toString())) ?: 0
@@ -442,7 +488,4 @@ class DBManager(context: Context) {
     fun eliminarComentario(idComentario: Int): Int {
         return baseDeDatos?.delete("comentario", "idComentario = ?", arrayOf(idComentario.toString())) ?: 0
     }
-
-
-
 }

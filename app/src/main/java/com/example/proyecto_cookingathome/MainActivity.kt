@@ -6,9 +6,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable    
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -170,8 +173,16 @@ fun LoginScreen() {
                     val usuarioExiste = dbManager.verificarUsuario(username, password)
 
                     if (usuarioExiste) {
+                        // ✅ OBTENER EL ID DEL USUARIO
+                        val idUsuario = dbManager.obtenerIdUsuario(username, password)
+
                         message = "✅ Bienvenido, $username"
                         val intent = Intent(context, MenuActivity::class.java)
+
+                        // ✅ PASAR EL ID AL MENU
+                        intent.putExtra("idUsuario", idUsuario)
+                        intent.putExtra("nombreUsuario", username)
+
                         context.startActivity(intent)
                     } else {
                         message = "❌ Usuario o contraseña incorrectos"

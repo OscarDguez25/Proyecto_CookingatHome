@@ -1,7 +1,7 @@
 package com.example.proyecto_cookingathome
 
 import android.app.Activity
-import android.content.Intent
+//import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -81,7 +81,7 @@ fun BuscarScreen() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .offset(x = 10.dp, y = -10.dp), // controla altura
+                .offset(x = 10.dp, y = (-10).dp), // controla altura
             contentAlignment = Alignment.BottomStart // coloca el contenido abajo a la izquierda
         ) {
             Image(

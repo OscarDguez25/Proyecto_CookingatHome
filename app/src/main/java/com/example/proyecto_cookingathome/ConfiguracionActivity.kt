@@ -1,7 +1,7 @@
 package com.example.proyecto_cookingathome
 
 import android.app.Activity
-import android.content.Intent
+//import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -51,12 +51,6 @@ fun ConfiguracionScreen() {
             contentScale = ContentScale.Crop
         )
 
-        // Fondo con figuras
-        Image(
-            painter = painterResource(id = R.drawable.fondo_figuras),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize()
-        )
 
         // Fondo extra
         Image(
@@ -72,12 +66,12 @@ fun ConfiguracionScreen() {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .offset(x = 55.dp,y = 50.dp), // controla altura
+                .offset(y = 50.dp), // controla altura
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Configuración",
+                text = "Configuracion",
                 fontSize = 42.sp,
                 fontFamily = FontFamily(Font(R.font.lt_riwaya_regular)),
             )
@@ -85,7 +79,7 @@ fun ConfiguracionScreen() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .offset(x = 10.dp, y = -10.dp), // controla altura
+                .offset(x = 10.dp, y = (-10).dp), // controla altura
             contentAlignment = Alignment.BottomStart // coloca el contenido abajo a la izquierda
         ) {
             Image(

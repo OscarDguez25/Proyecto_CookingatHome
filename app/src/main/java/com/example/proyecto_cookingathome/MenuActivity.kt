@@ -29,13 +29,18 @@ import androidx.compose.ui.platform.LocalContext
 class MenuActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // ✅ RECIBIR EL ID DEL USUARIO
+        val idUsuario = intent.getIntExtra("idUsuario", -1)
+        val nombreUsuario = intent.getStringExtra("nombreUsuario") ?: ""
+
         setContent {
             Proyecto_CookingatHomeTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    MenuScreen()
+                    MenuScreen(idUsuario = idUsuario, nombreUsuario = nombreUsuario)
                 }
             }
         }
@@ -43,7 +48,7 @@ class MenuActivity : ComponentActivity() {
 }
 
 @Composable
-fun MenuScreen() {
+fun MenuScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
     Box(modifier = Modifier.fillMaxSize()) {
 
         // Fondo principal
@@ -68,14 +73,10 @@ fun MenuScreen() {
             modifier = Modifier.fillMaxSize()
         )
 
-        // x = mover a la izquierda || x- = mover a la derecha
-        // y = mover hacia bajo || y- = mover hacia arriba
-        // espacio de 80
-
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .offset(y = 50.dp), // controla altura
+                .offset(y = 50.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -91,7 +92,7 @@ fun MenuScreen() {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.offset(x = 120.dp, y = 160.dp)
         ) {
-            BotonMenu(texto = "Buscar")
+            BotonMenu(texto = "Buscar", idUsuario = idUsuario, nombreUsuario = nombreUsuario)
             Spacer(modifier = Modifier.width(20.dp))
             Image(
                 painter = painterResource(id = R.drawable.icono_busqueda),
@@ -105,7 +106,7 @@ fun MenuScreen() {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.offset(x = 103.dp, y = 240.dp)
         ) {
-            BotonMenu(texto = "Biblioteca")
+            BotonMenu(texto = "Biblioteca", idUsuario = idUsuario, nombreUsuario = nombreUsuario)
             Spacer(modifier = Modifier.width(20.dp))
             Image(
                 painter = painterResource(id = R.drawable.icono_biblioteca),
@@ -119,7 +120,7 @@ fun MenuScreen() {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.offset(x = 75.dp, y = 320.dp)
         ) {
-            BotonMenu(texto = "Favoritos")
+            BotonMenu(texto = "Favoritos", idUsuario = idUsuario, nombreUsuario = nombreUsuario)
             Spacer(modifier = Modifier.width(20.dp))
             Image(
                 painter = painterResource(id = R.drawable.icono_favorito),
@@ -133,7 +134,7 @@ fun MenuScreen() {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.offset(x = 30.dp, y = 400.dp)
         ) {
-            BotonMenu(texto = "Galería")
+            BotonMenu(texto = "Galería", idUsuario = idUsuario, nombreUsuario = nombreUsuario)
             Spacer(modifier = Modifier.width(20.dp))
             Image(
                 painter = painterResource(id = R.drawable.icono_galeria),
@@ -147,7 +148,7 @@ fun MenuScreen() {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.offset(x = 10.dp, y = 480.dp)
         ) {
-            BotonMenu(texto = "Configuración")
+            BotonMenu(texto = "Configuración", idUsuario = idUsuario, nombreUsuario = nombreUsuario)
             Spacer(modifier = Modifier.width(20.dp))
             Image(
                 painter = painterResource(id = R.drawable.icono_configuracion),
@@ -159,52 +160,35 @@ fun MenuScreen() {
 }
 
 @Composable
-fun BotonMenu(texto: String) {
-    val context = LocalContext.current  // ← necesario para abrir otra actividad
+fun BotonMenu(texto: String, idUsuario: Int, nombreUsuario: String) {
+    val context = LocalContext.current
     Button(
         onClick = {
-
-        // Acción de los botones
-            if (texto == "Buscar") {
-                val intent = Intent(context, BuscarActivity::class.java)
-                context.startActivity(intent)
-            }
-            else if (texto == "Biblioteca") {
-                val intent = Intent(context, BibliotecaActivity::class.java)
-                context.startActivity(intent)
-            }
-            else if (texto == "Favoritos") {
-                val intent = Intent(context, FavoritosActivity::class.java)
-                context.startActivity(intent)
-            }
-            else if (texto == "Galería"){
-                val intent = Intent(context, GaleriaActivity::class.java)
-                context.startActivity(intent)
-            }
-            else if (texto == "Configuración"){
-                val intent = Intent(context, ConfiguracionActivity::class.java)
-                context.startActivity(intent)
+            // Acción de los botones - PASANDO EL ID A CADA ACTIVITY
+            val intent = when (texto) {
+                "Buscar" -> Intent(context, BuscarActivity::class.java)
+                "Biblioteca" -> Intent(context, BibliotecaActivity::class.java)
+                "Favoritos" -> Intent(context, FavoritosActivity::class.java)
+                "Galería" -> Intent(context, GaleriaActivity::class.java)
+                "Configuración" -> Intent(context, ConfiguracionActivity::class.java)
+                else -> null
             }
 
+            // ✅ PASAR EL ID A LA ACTIVITY CORRESPONDIENTE
+            intent?.apply {
+                putExtra("idUsuario", idUsuario)
+                putExtra("nombreUsuario", nombreUsuario)
+                context.startActivity(this)
+            }
         },
         modifier = Modifier.height(55.dp),
-        /*si se desea ajustar la anchura del boton de
-        acuerdo a la longitud de la palabra, quitar la
-        linea de arriba y sustituirla con las 3 lineas de
-        abajo y eliminar la linea ".width(170.dp)"*/
-
-        //modifier = Modifier
-        // .wrapContentWidth() // ajusta el ancho al texto
-        // .height(55.dp),
-
-
         shape = RoundedCornerShape(25.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
         contentPadding = PaddingValues(0.dp)
     ) {
         Box(
             modifier = Modifier
-                .width(170.dp) //ajusta el boton a preferencia
+                .width(170.dp)
                 .background(
                     brush = Brush.horizontalGradient(
                         colors = listOf(Color(0xFF997300), Color(0xFFFFFF00))
@@ -216,7 +200,7 @@ fun BotonMenu(texto: String) {
         ) {
             Text(
                 text = texto,
-                fontSize = 20.sp, //cambiar el tamaño de letra del boton
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily(Font(R.font.lt_riwaya_regular)),
                 color = Color.Black
@@ -233,3 +217,18 @@ fun MenuScreenPreview() {
     }
 }
 //------------------------------------------
+
+
+// x = mover a la izquierda || x- = mover a la derecha
+// y = mover hacia bajo || y- = mover hacia arriba
+// espacio de 80
+
+
+/*si se desea ajustar la anchura del boton de
+acuerdo a la longitud de la palabra, quitar la
+linea de arriba y sustituirla con las 3 lineas de
+abajo y eliminar la linea ".width(170.dp)"*/
+
+//modifier = Modifier
+// .wrapContentWidth() // ajusta el ancho al texto
+// .height(55.dp),
