@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,11 +41,11 @@ data class RecetaItem(
     val descripcion: String,
     val tipoPlatillo: String
 )
+
 class BibliotecaActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // ✅ RECIBIR EL ID DEL USUARIO
         val idUsuario = intent.getIntExtra("idUsuario", -1)
         val nombreUsuario = intent.getStringExtra("nombreUsuario") ?: ""
 
@@ -191,6 +190,7 @@ fun BibliotecaScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                                     intent.putExtra("idReceta", receta.idReceta)
                                     intent.putExtra("idUsuario", idUsuario)
                                     intent.putExtra("nombreUsuario", nombreUsuario)
+                                    intent.putExtra("origen", "biblioteca") // ← Indicar origen
                                     context.startActivity(intent)
                                 }
                             }
@@ -418,3 +418,9 @@ fun BibliotecaScreenPreview() {
     }
 }
 //------------------------------------------
+//------------------------------------------
+
+//------------------------------------------
+
+//------------------------------------------
+

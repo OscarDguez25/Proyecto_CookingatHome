@@ -40,6 +40,7 @@ class VerRecetaActivity : ComponentActivity() {
         val idReceta = intent.getIntExtra("idReceta", -1)
         val idUsuario = intent.getIntExtra("idUsuario", -1)
         val nombreUsuario = intent.getStringExtra("nombreUsuario") ?: ""
+        val origen = intent.getStringExtra("origen") ?: "biblioteca" // Por defecto biblioteca
 
         setContent {
             Proyecto_CookingatHomeTheme {
@@ -50,7 +51,8 @@ class VerRecetaActivity : ComponentActivity() {
                     VerRecetaScreen(
                         idReceta = idReceta,
                         idUsuario = idUsuario,
-                        nombreUsuario = nombreUsuario
+                        nombreUsuario = nombreUsuario,
+                        origen = origen
                     )
                 }
             }
@@ -62,7 +64,8 @@ class VerRecetaActivity : ComponentActivity() {
 fun VerRecetaScreen(
     idReceta: Int = -1,
     idUsuario: Int = -1,
-    nombreUsuario: String = ""
+    nombreUsuario: String = "",
+    origen: String = "biblioteca"
 ) {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
@@ -77,6 +80,9 @@ fun VerRecetaScreen(
 
     // Estados para modo edición
     var modoEditar by remember { mutableStateOf(false) }
+
+    // Estado para favoritos (solo cuando origen es búsqueda)
+    var esFavorito by remember { mutableStateOf(false) }
 
     // Estados para agregar ingrediente (solo en modo editar)
     var nombreIngrediente by remember { mutableStateOf("") }
@@ -117,6 +123,11 @@ fun VerRecetaScreen(
                 it.close()
             }
             listaIngredientes = ingredientes
+
+            // Verificar si es favorito (solo si viene de búsqueda)
+            if (origen == "busqueda") {
+                esFavorito = dbManager.esFavorito(idUsuario, idReceta)
+            }
 
             dbManager.cerrar()
         }
@@ -431,7 +442,8 @@ fun VerRecetaScreen(
             // BOTONES DE ACCIÓN
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
             ) {
                 // BOTÓN REGRESAR
                 Image(
@@ -450,95 +462,145 @@ fun VerRecetaScreen(
                         }
                 )
 
-                // BOTÓN EDITAR / GUARDAR
-                Image(
-                    painter = painterResource(
-                        id = if (modoEditar) R.drawable.icono_guardar else R.drawable.icono_editar
-                    ),
-                    contentDescription = if (modoEditar) "Guardar" else "Editar",
-                    modifier = Modifier
-                        .size(80.dp)
-                        .clickable {
-                            if (modoEditar) {
-                                // GUARDAR CAMBIOS
-                                if (nombreReceta.isEmpty() || descripcion.isEmpty() ||
-                                    pasosPreparacion.isEmpty() || tiempoPreparacion.isEmpty() ||
-                                    tipoPlatillo.isEmpty()
-                                ) {
-                                    Toast.makeText(
-                                        context,
-                                        "❌ Completa todos los campos",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                } else if (listaIngredientes.isEmpty()) {
-                                    Toast.makeText(
-                                        context,
-                                        "❌ Debe tener al menos un ingrediente",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                } else {
-                                    val dbManager = DBManager(context)
-                                    dbManager.abrir()
+                // BOTÓN EDITAR / GUARDAR (solo si origen es biblioteca)
+                // O BOTÓN FAVORITO (solo si origen es búsqueda)
+                if (origen == "biblioteca") {
+                    // Mostrar botón EDITAR/GUARDAR
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Image(
+                            painter = painterResource(
+                                id = if (modoEditar) R.drawable.icono_guardar else R.drawable.icono_editar
+                            ),
+                            contentDescription = if (modoEditar) "Guardar" else "Editar",
+                            modifier = Modifier
+                                .size(80.dp)
+                                .clickable {
+                                    if (modoEditar) {
+                                        // GUARDAR CAMBIOS (código existente)
+                                        if (nombreReceta.isEmpty() || descripcion.isEmpty() ||
+                                            pasosPreparacion.isEmpty() || tiempoPreparacion.isEmpty() ||
+                                            tipoPlatillo.isEmpty()
+                                        ) {
+                                            Toast.makeText(
+                                                context,
+                                                "❌ Completa todos los campos",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        } else if (listaIngredientes.isEmpty()) {
+                                            Toast.makeText(
+                                                context,
+                                                "❌ Debe tener al menos un ingrediente",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        } else {
+                                            val dbManager = DBManager(context)
+                                            dbManager.abrir()
 
-                                    val fechaActual = SimpleDateFormat(
+                                            val fechaActual = SimpleDateFormat(
+                                                "yyyy-MM-dd HH:mm:ss",
+                                                Locale.getDefault()
+                                            ).format(Date())
+
+                                            // Actualizar nombre de receta
+                                            dbManager.actualizarNombreReceta(idReceta, nombreReceta)
+
+                                            // Actualizar otros campos de la receta
+                                            val resultado = dbManager.actualizarReceta(
+                                                idReceta = idReceta,
+                                                nuevaDescripcion = descripcion,
+                                                nuevaPreparacion = pasosPreparacion,
+                                                nuevoTiempo = tiempoPreparacion,
+                                                nuevoTipoPlatillo = tipoPlatillo
+                                            )
+
+                                            // Eliminar ingredientes anteriores y agregar los nuevos
+                                            val cursorIng = dbManager.obtenerIngredientesPorReceta(idReceta)
+                                            cursorIng?.let {
+                                                while (it.moveToNext()) {
+                                                    val idIng = it.getInt(it.getColumnIndexOrThrow("idIngrediente"))
+                                                    dbManager.eliminarIngrediente(idIng)
+                                                }
+                                                it.close()
+                                            }
+
+                                            listaIngredientes.forEach { ingrediente ->
+                                                dbManager.insertarIngrediente(
+                                                    nombre = ingrediente.nombre,
+                                                    cantidad = ingrediente.cantidad,
+                                                    unidad = ingrediente.unidadMedida,
+                                                    idReceta = idReceta
+                                                )
+                                            }
+
+                                            dbManager.cerrar()
+
+                                            if (resultado > 0) {
+                                                Toast.makeText(
+                                                    context,
+                                                    "✅ Receta actualizada",
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                                modoEditar = false
+                                            } else {
+                                                Toast.makeText(
+                                                    context,
+                                                    "❌ Error al actualizar",
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            }
+                                        }
+                                    } else {
+                                        // ACTIVAR MODO EDITAR
+                                        modoEditar = true
+                                    }
+                                }
+                        )
+                    }
+                } else {
+                    // Mostrar botón FAVORITO (cuando origen es búsqueda)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = if (esFavorito) "⭐" else "☆",
+                            fontSize = 70.sp,
+                            modifier = Modifier.clickable {
+                                val dbManager = DBManager(context)
+                                dbManager.abrir()
+
+                                if (esFavorito) {
+                                    // Quitar de favoritos
+                                    dbManager.eliminarFavoritoPorReceta(idUsuario, idReceta)
+                                    Toast.makeText(
+                                        context,
+                                        "❌ Eliminado de favoritos",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                    esFavorito = false
+                                } else {
+                                    // Agregar a favoritos
+                                    val fecha = SimpleDateFormat(
                                         "yyyy-MM-dd HH:mm:ss",
                                         Locale.getDefault()
                                     ).format(Date())
-
-                                    // Actualizar nombre de receta
-                                    dbManager.actualizarNombreReceta(idReceta, nombreReceta)
-
-                                    // Actualizar otros campos de la receta
-                                    val resultado = dbManager.actualizarReceta(
-                                        idReceta = idReceta,
-                                        nuevaDescripcion = descripcion,
-                                        nuevaPreparacion = pasosPreparacion,
-                                        nuevoTiempo = tiempoPreparacion,
-                                        nuevoTipoPlatillo = tipoPlatillo
-                                    )
-
-                                    // Eliminar ingredientes anteriores y agregar los nuevos
-                                    val cursorIng = dbManager.obtenerIngredientesPorReceta(idReceta)
-                                    cursorIng?.let {
-                                        while (it.moveToNext()) {
-                                            val idIng = it.getInt(it.getColumnIndexOrThrow("idIngrediente"))
-                                            dbManager.eliminarIngrediente(idIng)
-                                        }
-                                        it.close()
-                                    }
-
-                                    listaIngredientes.forEach { ingrediente ->
-                                        dbManager.insertarIngrediente(
-                                            nombre = ingrediente.nombre,
-                                            cantidad = ingrediente.cantidad,
-                                            unidad = ingrediente.unidadMedida,
-                                            idReceta = idReceta
-                                        )
-                                    }
-
-                                    dbManager.cerrar()
-
-                                    if (resultado > 0) {
-                                        Toast.makeText(
-                                            context,
-                                            "✅ Receta actualizada",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                        modoEditar = false
-                                    } else {
-                                        Toast.makeText(
-                                            context,
-                                            "❌ Error al actualizar",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
+                                    dbManager.insertarFavorito(idUsuario, idReceta, fecha)
+                                    Toast.makeText(
+                                        context,
+                                        "✅ Agregado a favoritos",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                    esFavorito = true
                                 }
-                            } else {
-                                // ACTIVAR MODO EDITAR
-                                modoEditar = true
+
+                                dbManager.cerrar()
                             }
-                        }
-                )
+                        )
+                        Text(
+                            text = if (esFavorito) "¡Favorito!" else "¿Guardar?",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (esFavorito) Color(0xFF0000) else Color.Black
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -620,6 +682,5 @@ fun VerRecetaScreenPreview() {
         VerRecetaScreen()
     }
 }
-//------------------------------------------
-//------------------------------------------
-//------------------------------------------
+//------------------------------------------ ¡Favorito!
+

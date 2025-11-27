@@ -151,6 +151,7 @@ class DBManager(context: Context) {
         return baseDeDatos
     }
 
+
     // ----------------- CRUD USUARIO -----------------------------------------------
 
     // CREATE: Insertar nuevo usuario
@@ -294,6 +295,168 @@ class DBManager(context: Context) {
 
 
 
+
+
+
+
+
+    // Obtener datos completos del usuario con su configuración
+    fun obtenerUsuarioCompleto(idUsuario: Int): android.database.Cursor? {
+        return baseDeDatos?.rawQuery(
+            "SELECT u.*, c.idioma, c.tema, c.notificaciones, r.rol " +
+                    "FROM usuario u " +
+                    "LEFT JOIN configuracion c ON u.idConfiguracion = c.idConfiguracion " +
+                    "LEFT JOIN roles r ON u.idRol = r.idRol " +
+                    "WHERE u.idUsuario = ?",
+            arrayOf(idUsuario.toString())
+        )
+    }
+
+    // Obtener configuración por ID
+    fun obtenerConfiguracionPorId(idConfiguracion: Int): android.database.Cursor? {
+        return baseDeDatos?.rawQuery(
+            "SELECT * FROM configuracion WHERE idConfiguracion = ?",
+            arrayOf(idConfiguracion.toString())
+        )
+    }
+
+    // Actualizar datos completos del usuario (incluyendo contraseña)
+    fun actualizarUsuarioCompleto(
+        idUsuario: Int,
+        nombre: String,
+        contrasena: String,
+        correo: String,
+        descripcion: String,
+        genero: String,
+        idRol: Int
+    ): Int {
+        val valores = android.content.ContentValues().apply {
+            put("nombre", nombre)
+            put("contrasena", contrasena)
+            put("correo", correo)
+            put("descripcion", descripcion)
+            put("genero", genero)
+            put("idRol", idRol)
+            put("fechaModificacion", obtenerFechaActual())
+        }
+        return baseDeDatos?.update("usuario", valores, "idUsuario = ?", arrayOf(idUsuario.toString())) ?: 0
+    }
+
+    // Actualizar idConfiguracion del usuario
+    fun actualizarIdConfiguracion(idUsuario: Int, nuevoIdConfiguracion: Int): Int {
+        val valores = android.content.ContentValues().apply {
+            put("idConfiguracion", nuevoIdConfiguracion)
+            put("fechaModificacion", obtenerFechaActual())
+        }
+        return baseDeDatos?.update("usuario", valores, "idUsuario = ?", arrayOf(idUsuario.toString())) ?: 0
+    }
+
+    // Contar recetas del usuario
+    fun contarRecetasUsuario(idUsuario: Int): Int {
+        val cursor = baseDeDatos?.rawQuery(
+            "SELECT COUNT(*) FROM receta WHERE idUsuario = ?",
+            arrayOf(idUsuario.toString())
+        )
+        var count = 0
+        cursor?.let {
+            if (it.moveToFirst()) {
+                count = it.getInt(0)
+            }
+            it.close()
+        }
+        return count
+    }
+
+    // Contar favoritos del usuario
+    fun contarFavoritosUsuario(idUsuario: Int): Int {
+        val cursor = baseDeDatos?.rawQuery(
+            "SELECT COUNT(*) FROM favoritos WHERE idUsuario = ?",
+            arrayOf(idUsuario.toString())
+        )
+        var count = 0
+        cursor?.let {
+            if (it.moveToFirst()) {
+                count = it.getInt(0)
+            }
+            it.close()
+        }
+        return count
+    }
+
+
+    // ----------------- BÚSQUEDA DE RECETAS -----------------------------------------------
+
+    // Buscar recetas por nombre (ignora mayúsculas/minúsculas, búsqueda parcial)
+    fun buscarRecetasPorNombre(nombreBusqueda: String): android.database.Cursor? {
+        return baseDeDatos?.rawQuery(
+            "SELECT r.*, u.nombre as nombreUsuario FROM receta r " +
+                    "INNER JOIN usuario u ON r.idUsuario = u.idUsuario " +
+                    "WHERE LOWER(r.nombre) LIKE LOWER(?) " +
+                    "ORDER BY r.fechaCreacion DESC",
+            arrayOf("%$nombreBusqueda%")
+        )
+    }
+
+    // Buscar recetas por tipo de platillo
+    fun buscarRecetasPorTipo(tiposPlatillo: List<String>): android.database.Cursor? {
+        val placeholders = tiposPlatillo.joinToString(",") { "?" }
+        return baseDeDatos?.rawQuery(
+            "SELECT r.*, u.nombre as nombreUsuario FROM receta r " +
+                    "INNER JOIN usuario u ON r.idUsuario = u.idUsuario " +
+                    "WHERE LOWER(r.tipoPlatillo) IN (${tiposPlatillo.joinToString(",") { "LOWER(?)" }}) " +
+                    "ORDER BY r.fechaCreacion DESC",
+            tiposPlatillo.toTypedArray()
+        )
+    }
+
+    // Buscar recetas por nombre Y tipo de platillo
+    fun buscarRecetasPorNombreYTipo(nombreBusqueda: String, tiposPlatillo: List<String>): android.database.Cursor? {
+        val params = mutableListOf("%$nombreBusqueda%")
+        params.addAll(tiposPlatillo)
+
+        return baseDeDatos?.rawQuery(
+            "SELECT r.*, u.nombre as nombreUsuario FROM receta r " +
+                    "INNER JOIN usuario u ON r.idUsuario = u.idUsuario " +
+                    "WHERE LOWER(r.nombre) LIKE LOWER(?) " +
+                    "AND LOWER(r.tipoPlatillo) IN (${tiposPlatillo.joinToString(",") { "LOWER(?)" }}) " +
+                    "ORDER BY r.fechaCreacion DESC",
+            params.toTypedArray()
+        )
+    }
+
+    // Obtener todas las recetas (para mostrar todo cuando no hay búsqueda)
+    fun obtenerTodasLasRecetas(): android.database.Cursor? {
+        return baseDeDatos?.rawQuery(
+            "SELECT r.*, u.nombre as nombreUsuario FROM receta r " +
+                    "INNER JOIN usuario u ON r.idUsuario = u.idUsuario " +
+                    "ORDER BY r.fechaCreacion DESC",
+            null
+        )
+    }
+
+    // Verificar si una receta está en favoritos
+    fun esFavorito(idUsuario: Int, idReceta: Int): Boolean {
+        val cursor = baseDeDatos?.rawQuery(
+            "SELECT * FROM favoritos WHERE idUsuario = ? AND idReceta = ?",
+            arrayOf(idUsuario.toString(), idReceta.toString())
+        )
+        val existe = (cursor?.count ?: 0) > 0
+        cursor?.close()
+        return existe
+    }
+
+    // Eliminar de favoritos (por si ya está agregado)
+    fun eliminarFavoritoPorReceta(idUsuario: Int, idReceta: Int): Int {
+        return baseDeDatos?.delete(
+            "favoritos",
+            "idUsuario = ? AND idReceta = ?",
+            arrayOf(idUsuario.toString(), idReceta.toString())
+        ) ?: 0
+    }
+
+
+
+
     // ----------------- CRUD RECETA -----------------------------------------------
     fun insertarReceta(
         nombre: String,
@@ -412,6 +575,19 @@ class DBManager(context: Context) {
         return baseDeDatos?.delete("favoritos", "idFavorito = ?", arrayOf(idFavorito.toString())) ?: 0
     }
 
+    // Obtener recetas favoritas de un usuario con información completa
+    fun obtenerRecetasFavoritas(idUsuario: Int): android.database.Cursor? {
+        return baseDeDatos?.rawQuery(
+            "SELECT r.*, u.nombre as nombreUsuario, f.idFavorito, f.fechaGuardado " +
+                    "FROM favoritos f " +
+                    "INNER JOIN receta r ON f.idReceta = r.idReceta " +
+                    "INNER JOIN usuario u ON r.idUsuario = u.idUsuario " +
+                    "WHERE f.idUsuario = ? " +
+                    "ORDER BY f.fechaGuardado DESC",
+            arrayOf(idUsuario.toString())
+        )
+    }
+
 
 
     // ----------------- CRUD VIDEO -----------------------------------------------
@@ -488,4 +664,7 @@ class DBManager(context: Context) {
     fun eliminarComentario(idComentario: Int): Int {
         return baseDeDatos?.delete("comentario", "idComentario = ?", arrayOf(idComentario.toString())) ?: 0
     }
+
+
+
 }

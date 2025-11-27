@@ -32,6 +32,7 @@
         <activity android:name=".FavoritosActivity" />
         <activity android:name=".GaleriaActivity" />
         <activity android:name=".ConfiguracionActivity" />
+        <activity android:name=".UsuarioActivity" />
         <activity android:name=".RegistroActivity" />
     </application>
 
