@@ -1,7 +1,14 @@
 package com.example.proyecto_cookingathome
 
 import android.app.Activity
+import android.content.Intent // agregar import
 import android.os.Bundle
+import android.net.Uri
+import androidx.activity.result.contract.ActivityResultContracts
+import coil3.compose.AsyncImage
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.foundation.border
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -34,6 +41,16 @@ import java.text.SimpleDateFormat
 import java.util.*
 
 class VerRecetaActivity : ComponentActivity() {
+
+    private val galeriaLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            // Recargar para mostrar nuevas fotos/videos
+            recreate()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -52,7 +69,13 @@ class VerRecetaActivity : ComponentActivity() {
                         idReceta = idReceta,
                         idUsuario = idUsuario,
                         nombreUsuario = nombreUsuario,
-                        origen = origen
+                        origen = origen,
+                        onOpenGaleria = {
+                            val intent = Intent(this, GaleriaActivity::class.java)
+                            intent.putExtra("idUsuario", idUsuario)
+                            intent.putExtra("nombreUsuario", nombreUsuario)
+                            galeriaLauncher.launch(intent)
+                        }
                     )
                 }
             }
@@ -65,10 +88,15 @@ fun VerRecetaScreen(
     idReceta: Int = -1,
     idUsuario: Int = -1,
     nombreUsuario: String = "",
-    origen: String = "biblioteca"
+    origen: String = "biblioteca",
+    onOpenGaleria: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
+
+    // OBTENER CONFIGURACIÓN
+    val fondoRes = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.obtenerFondo(context)
+    val colorTexto = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.obtenerColorTexto(context)
 
     // Estados para los datos de la receta
     var nombreReceta by remember { mutableStateOf("") }
@@ -90,15 +118,60 @@ fun VerRecetaScreen(
     var unidadIngrediente by remember { mutableStateOf("") }
     var mostrarDialogoIngrediente by remember { mutableStateOf(false) }
 
+    // 🆕 ESTADOS PARA MULTIMEDIA
+    var fotoPortada by remember { mutableStateOf<FotoItem?>(null) }
+    var fotosReferencia by remember { mutableStateOf(listOf<FotoItem>()) }
+    var videosReferencia by remember { mutableStateOf(listOf<VideoItem>()) }
+
+    // 🆕 Estados para diálogos de multimedia
+    var mostrarDialogoSeleccion by remember { mutableStateOf(false) }
+    var tipoSeleccion by remember { mutableStateOf("") } // "portada" o "referencia"
+    var mostrarSelectorGaleria by remember { mutableStateOf(false) }
+    var fotosDisponibles by remember { mutableStateOf(listOf<FotoItem>()) }
+    var videosDisponibles by remember { mutableStateOf(listOf<VideoItem>()) }
+    var fotoParaVer by remember { mutableStateOf<FotoItem?>(null) }
+
+    // 🆕 Función para cargar multimedia disponible
+    fun cargarMultimedia() {
+        val dbManager = DBManager(context)
+        dbManager.abrir()
+
+        val cursorFotos = dbManager.obtenerFotosSinReceta()
+        val fotos = mutableListOf<FotoItem>()
+        cursorFotos?.let {
+            while (it.moveToNext()) {
+                val idFoto = it.getInt(it.getColumnIndexOrThrow("idFoto"))
+                val url = it.getString(it.getColumnIndexOrThrow("url"))
+                val esPortada = it.getInt(it.getColumnIndexOrThrow("esPortada")) == 1
+                fotos.add(FotoItem(idFoto, url, null, esPortada))
+            }
+            it.close()
+        }
+        fotosDisponibles = fotos
+
+        val cursorVideos = dbManager.obtenerVideosSinReceta()
+        val videos = mutableListOf<VideoItem>()
+        cursorVideos?.let {
+            while (it.moveToNext()) {
+                val idVideo = it.getInt(it.getColumnIndexOrThrow("idVideo"))
+                val url = it.getString(it.getColumnIndexOrThrow("url"))
+                videos.add(VideoItem(idVideo, url, null))
+            }
+            it.close()
+        }
+        videosDisponibles = videos
+
+        dbManager.cerrar()
+    }
+
     // Cargar datos de la receta
     LaunchedEffect(idReceta) {
         if (idReceta != -1) {
             val dbManager = DBManager(context)
             dbManager.abrir()
 
-            // Obtener receta usando la función del DBManager
+            // Obtener receta
             val cursorReceta = dbManager.obtenerRecetaPorId(idReceta)
-
             cursorReceta?.let {
                 if (it.moveToFirst()) {
                     nombreReceta = it.getString(it.getColumnIndexOrThrow("nombre"))
@@ -124,6 +197,43 @@ fun VerRecetaScreen(
             }
             listaIngredientes = ingredientes
 
+            // 🆕 Obtener foto de PORTADA
+            val cursorPortada = dbManager.obtenerFotoPortada(idReceta)
+            cursorPortada?.let {
+                if (it.moveToFirst()) {
+                    val idFoto = it.getInt(it.getColumnIndexOrThrow("idFoto"))
+                    val url = it.getString(it.getColumnIndexOrThrow("url"))
+                    fotoPortada = FotoItem(idFoto, url, idReceta, true)
+                }
+                it.close()
+            }
+
+            // 🆕 Obtener fotos de REFERENCIA (no portada)
+            val cursorFotosRef = dbManager.obtenerFotosReferencia(idReceta)
+            val fotosRef = mutableListOf<FotoItem>()
+            cursorFotosRef?.let {
+                while (it.moveToNext()) {
+                    val idFoto = it.getInt(it.getColumnIndexOrThrow("idFoto"))
+                    val url = it.getString(it.getColumnIndexOrThrow("url"))
+                    fotosRef.add(FotoItem(idFoto, url, idReceta, false))
+                }
+                it.close()
+            }
+            fotosReferencia = fotosRef
+
+            // 🆕 Obtener VIDEOS de la receta
+            val cursorVideos = dbManager.obtenerVideosPorReceta(idReceta)
+            val videos = mutableListOf<VideoItem>()
+            cursorVideos?.let {
+                while (it.moveToNext()) {
+                    val idVideo = it.getInt(it.getColumnIndexOrThrow("idVideo"))
+                    val url = it.getString(it.getColumnIndexOrThrow("url"))
+                    videos.add(VideoItem(idVideo, url, idReceta))
+                }
+                it.close()
+            }
+            videosReferencia = videos
+
             // Verificar si es favorito (solo si viene de búsqueda)
             if (origen == "busqueda") {
                 esFavorito = dbManager.esFavorito(idUsuario, idReceta)
@@ -134,9 +244,9 @@ fun VerRecetaScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Fondo principal
+        // ✅ FONDO DINÁMICO
         Image(
-            painter = painterResource(id = R.drawable.fondo),
+            painter = painterResource(id = fondoRes),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
@@ -158,14 +268,76 @@ fun VerRecetaScreen(
         ) {
             Spacer(modifier = Modifier.height(20.dp))
 
-            // PORTADA (Post-it amarillo)
-            Image(
-                painter = painterResource(id = R.drawable.posti_portada),
-                contentDescription = "Portada de la receta",
+            // 🆕 ========== PORTADA (FOTO) ==========
+            Box(
                 modifier = Modifier
                     .width(250.dp)
                     .height(200.dp)
-            )
+                    .then(
+                        if (modoEditar && origen == "biblioteca") {
+                            Modifier.clickable {
+                                tipoSeleccion = "portada"
+                                mostrarDialogoSeleccion = true
+                            }
+                        } else Modifier
+                    )
+                    .border(2.dp, Color.Gray, RoundedCornerShape(8.dp))
+                    .background(Color(0xFFFFF9E6), RoundedCornerShape(8.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (fotoPortada != null) {
+                    // Mostrar foto de portada
+                    if (fotoPortada!!.url.startsWith("drawable://")) {
+                        // Es el icono por defecto
+                        Image(
+                            painter = painterResource(id = R.drawable.icono_marco),
+                            contentDescription = "Portada",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        // Es una foto real
+                        AsyncImage(
+                            model = Uri.parse(fotoPortada!!.url),
+                            contentDescription = "Portada",
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clickable {
+                                    if (!modoEditar) {
+                                        fotoParaVer = fotoPortada
+                                    }
+                                },
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                } else {
+                    // Sin portada
+                    Image(
+                        painter = painterResource(id = R.drawable.icono_marco),
+                        contentDescription = "Sin portada",
+                        modifier = Modifier.size(100.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                }
+
+                // Indicador en modo edición
+                if (modoEditar && origen == "biblioteca") {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(8.dp)
+                            .background(Color(0xFFDAA520), RoundedCornerShape(4.dp))
+                            .padding(4.dp)
+                    ) {
+                        Text(
+                            text = "Toca para cambiar",
+                            fontSize = 10.sp,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -176,6 +348,7 @@ fun VerRecetaScreen(
                     onValueChange = { nombreReceta = it },
                     textStyle = TextStyle(
                         fontSize = 24.sp,
+                        color = colorTexto,
                         fontFamily = FontFamily(Font(R.font.lt_riwaya_regular)),
                         textAlign = TextAlign.Center
                     ),
@@ -192,6 +365,7 @@ fun VerRecetaScreen(
                 Text(
                     text = nombreReceta,
                     fontSize = 24.sp,
+                    color = colorTexto,
                     fontFamily = FontFamily(Font(R.font.lt_riwaya_regular)),
                     textAlign = TextAlign.Center,
                     fontWeight = FontWeight.Bold,
@@ -212,8 +386,9 @@ fun VerRecetaScreen(
 
             // DESCRIPCIÓN
             Text(
-                text = "Descripción:",
+                text = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "descripcion"),
                 fontSize = 20.sp,
+                color = colorTexto,
                 fontFamily = FontFamily(Font(R.font.lt_riwaya_regular)),
                 modifier = Modifier.align(Alignment.Start)
             )
@@ -240,7 +415,7 @@ fun VerRecetaScreen(
                         .heightIn(min = 80.dp)
                 ) {
                     Text(
-                        text = descripcion.ifEmpty { "Sin descripción" },
+                        text = descripcion.ifEmpty { com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "sin_descripcion")},
                         fontSize = 16.sp,
                         color = if (descripcion.isEmpty()) Color.Gray else Color.Black
                     )
@@ -256,8 +431,9 @@ fun VerRecetaScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Ingredientes:",
+                    text = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "ingredientes"),
                     fontSize = 20.sp,
+                    color = colorTexto,
                     fontFamily = FontFamily(Font(R.font.lt_riwaya_regular))
                 )
                 if (modoEditar) {
@@ -283,7 +459,7 @@ fun VerRecetaScreen(
             ) {
                 if (listaIngredientes.isEmpty()) {
                     Text(
-                        "No hay ingredientes",
+                        com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "no_ingredientes"),
                         color = Color.Gray,
                         fontSize = 14.sp
                     )
@@ -324,10 +500,190 @@ fun VerRecetaScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
+            // 🆕 ========== FOTOS Y VIDEOS DE REFERENCIA ==========
+            if (fotosReferencia.isNotEmpty() || videosReferencia.isNotEmpty() || (modoEditar && origen == "biblioteca")) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Fotos/Videos de Referencia",
+                        fontSize = 20.sp,
+                        color = colorTexto,
+                        fontFamily = FontFamily(Font(R.font.lt_riwaya_regular))
+                    )
+
+                    // Botón + solo en modo editar
+                    if (modoEditar && origen == "biblioteca") {
+                        Button(
+                            onClick = {
+                                tipoSeleccion = "referencia"
+                                mostrarDialogoSeleccion = true
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFFFF8C42)
+                            ),
+                            modifier = Modifier.size(40.dp),
+                            contentPadding = PaddingValues(0.dp)
+                        ) {
+                            Text("+", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Mostrar fotos y videos
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFFFFF9E6), RoundedCornerShape(8.dp))
+                        .padding(12.dp)
+                ) {
+                    if (fotosReferencia.isEmpty() && videosReferencia.isEmpty()) {
+                        Text(
+                            "Sin fotos ni videos de referencia",
+                            color = Color.Gray,
+                            fontSize = 14.sp
+                        )
+                    } else {
+                        // Mostrar fotos
+                        fotosReferencia.forEach { foto ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable {
+                                            if (!modoEditar) {
+                                                fotoParaVer = foto
+                                            }
+                                        }
+                                ) {
+                                    AsyncImage(
+                                        model = Uri.parse(foto.url),
+                                        contentDescription = "Foto",
+                                        modifier = Modifier
+                                            .size(50.dp)
+                                            .border(1.dp, Color.Gray, RoundedCornerShape(4.dp)),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("📷 Foto de referencia", fontSize = 16.sp)
+                                }
+
+                                // Botón eliminar solo en modo editar
+                                if (modoEditar && origen == "biblioteca") {
+                                    Icon(
+                                        imageVector = Icons.Filled.Close,
+                                        contentDescription = "Eliminar",
+                                        tint = Color.Red,
+                                        modifier = Modifier
+                                            .size(24.dp)
+                                            .clickable {
+                                                // Liberar foto (poner idReceta en NULL)
+                                                val dbManager = DBManager(context)
+                                                dbManager.abrir()
+                                                dbManager.liberarFotoDeReceta(foto.idFoto)
+                                                dbManager.cerrar()
+
+                                                fotosReferencia = fotosReferencia - foto
+                                            }
+                                    )
+                                }
+                            }
+                            if (fotosReferencia.indexOf(foto) < fotosReferencia.size - 1 || videosReferencia.isNotEmpty()) {
+                                Divider(color = Color.LightGray, thickness = 1.dp)
+                            }
+                        }
+
+                        // Mostrar videos
+                        videosReferencia.forEach { video ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable {
+                                            if (!modoEditar) {
+                                                // Reproducir video
+                                                val intent = Intent(Intent.ACTION_VIEW).apply {
+                                                    setDataAndType(Uri.parse(video.url), "video/*")
+                                                    flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                                }
+                                                try {
+                                                    context.startActivity(intent)
+                                                } catch (e: Exception) {
+                                                    android.widget.Toast.makeText(
+                                                        context,
+                                                        "No se encontró una app para reproducir videos",
+                                                        android.widget.Toast.LENGTH_SHORT
+                                                    ).show()
+                                                }
+                                            }
+                                        }
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(50.dp)
+                                            .background(Color.DarkGray, RoundedCornerShape(4.dp)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text("▶️", fontSize = 24.sp)
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("🎥 Video de referencia", fontSize = 16.sp)
+                                }
+
+                                // Botón eliminar solo en modo editar
+                                if (modoEditar && origen == "biblioteca") {
+                                    Icon(
+                                        imageVector = Icons.Filled.Close,
+                                        contentDescription = "Eliminar",
+                                        tint = Color.Red,
+                                        modifier = Modifier
+                                            .size(24.dp)
+                                            .clickable {
+                                                // Liberar video
+                                                val dbManager = DBManager(context)
+                                                dbManager.abrir()
+                                                dbManager.liberarVideoDeReceta(video.idVideo)
+                                                dbManager.cerrar()
+
+                                                videosReferencia = videosReferencia - video
+                                            }
+                                    )
+                                }
+                            }
+                            if (videosReferencia.indexOf(video) < videosReferencia.size - 1) {
+                                Divider(color = Color.LightGray, thickness = 1.dp)
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+            }
+
+
             // PASOS A PREPARAR
             Text(
-                text = "Pasos a preparar:",
+                text = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "pasos_preparar"),
                 fontSize = 20.sp,
+                color = colorTexto,
                 fontFamily = FontFamily(Font(R.font.lt_riwaya_regular)),
                 modifier = Modifier.align(Alignment.Start)
             )
@@ -354,7 +710,7 @@ fun VerRecetaScreen(
                         .heightIn(min = 120.dp)
                 ) {
                     Text(
-                        text = pasosPreparacion.ifEmpty { "Sin pasos" },
+                        text = pasosPreparacion.ifEmpty { com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "sin_pasos") },
                         fontSize = 16.sp,
                         color = if (pasosPreparacion.isEmpty()) Color.Gray else Color.Black
                     )
@@ -371,8 +727,9 @@ fun VerRecetaScreen(
                 // TIEMPO DE PREPARACIÓN
                 Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(
-                        text = "Tiempo de preparación:",
+                        text = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "tiempo_preparacion"),
                         fontSize = 16.sp,
+                        color = colorTexto,
                         fontFamily = FontFamily(Font(R.font.lt_riwaya_regular))
                     )
                     if (modoEditar) {
@@ -394,7 +751,7 @@ fun VerRecetaScreen(
                                 .padding(12.dp)
                         ) {
                             Text(
-                                text = tiempoPreparacion.ifEmpty { "No especificado" },
+                                text = tiempoPreparacion.ifEmpty { com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "no_especificado")},
                                 fontSize = 16.sp,
                                 color = if (tiempoPreparacion.isEmpty()) Color.Gray else Color.Black
                             )
@@ -405,8 +762,9 @@ fun VerRecetaScreen(
                 // TIPO DE PLATILLO
                 Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
                     Text(
-                        text = "Tipo de platillo:",
+                        text = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "tipo_platillo"),
                         fontSize = 16.sp,
+                        color = colorTexto,
                         fontFamily = FontFamily(Font(R.font.lt_riwaya_regular))
                     )
                     if (modoEditar) {
@@ -428,7 +786,7 @@ fun VerRecetaScreen(
                                 .padding(12.dp)
                         ) {
                             Text(
-                                text = tipoPlatillo.ifEmpty { "No especificado" },
+                                text = tipoPlatillo.ifEmpty { com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "no_especificado")},
                                 fontSize = 16.sp,
                                 color = if (tipoPlatillo.isEmpty()) Color.Gray else Color.Black
                             )
@@ -476,20 +834,20 @@ fun VerRecetaScreen(
                                 .size(80.dp)
                                 .clickable {
                                     if (modoEditar) {
-                                        // GUARDAR CAMBIOS (código existente)
+                                        // GUARDAR CAMBIOS
                                         if (nombreReceta.isEmpty() || descripcion.isEmpty() ||
                                             pasosPreparacion.isEmpty() || tiempoPreparacion.isEmpty() ||
                                             tipoPlatillo.isEmpty()
                                         ) {
                                             Toast.makeText(
                                                 context,
-                                                "❌ Completa todos los campos",
+                                                com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "completa_campos"),
                                                 Toast.LENGTH_SHORT
                                             ).show()
                                         } else if (listaIngredientes.isEmpty()) {
                                             Toast.makeText(
                                                 context,
-                                                "❌ Debe tener al menos un ingrediente",
+                                                com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "agrega_ingrediente"),
                                                 Toast.LENGTH_SHORT
                                             ).show()
                                         } else {
@@ -504,7 +862,7 @@ fun VerRecetaScreen(
                                             // Actualizar nombre de receta
                                             dbManager.actualizarNombreReceta(idReceta, nombreReceta)
 
-                                            // Actualizar otros campos de la receta
+                                            // Actualizar otros campos
                                             val resultado = dbManager.actualizarReceta(
                                                 idReceta = idReceta,
                                                 nuevaDescripcion = descripcion,
@@ -513,7 +871,7 @@ fun VerRecetaScreen(
                                                 nuevoTipoPlatillo = tipoPlatillo
                                             )
 
-                                            // Eliminar ingredientes anteriores y agregar los nuevos
+                                            // Eliminar ingredientes anteriores
                                             val cursorIng = dbManager.obtenerIngredientesPorReceta(idReceta)
                                             cursorIng?.let {
                                                 while (it.moveToNext()) {
@@ -523,6 +881,7 @@ fun VerRecetaScreen(
                                                 it.close()
                                             }
 
+                                            // Insertar ingredientes nuevos
                                             listaIngredientes.forEach { ingrediente ->
                                                 dbManager.insertarIngrediente(
                                                     nombre = ingrediente.nombre,
@@ -532,19 +891,22 @@ fun VerRecetaScreen(
                                                 )
                                             }
 
+                                            // 🆕 Las fotos/videos ya están guardados en tiempo real
+                                            // al agregar/eliminar, solo actualizamos sus idReceta
+
                                             dbManager.cerrar()
 
                                             if (resultado > 0) {
                                                 Toast.makeText(
                                                     context,
-                                                    "✅ Receta actualizada",
+                                                    com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "receta_actualizada"),
                                                     Toast.LENGTH_SHORT
                                                 ).show()
                                                 modoEditar = false
                                             } else {
                                                 Toast.makeText(
                                                     context,
-                                                    "❌ Error al actualizar",
+                                                    com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "error_actualizar"),
                                                     Toast.LENGTH_SHORT
                                                 ).show()
                                             }
@@ -594,10 +956,10 @@ fun VerRecetaScreen(
                             }
                         )
                         Text(
-                            text = if (esFavorito) "¡Favorito!" else "¿Guardar?",
+                            text = if (esFavorito) com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "favorito_exclamacion") else com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "guardar_pregunta"),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (esFavorito) Color(0xFF0000) else Color.Black
+                            color = if (esFavorito) Color(0xFF0000) else colorTexto
                         )
                     }
                 }
@@ -610,27 +972,27 @@ fun VerRecetaScreen(
         if (mostrarDialogoIngrediente && modoEditar) {
             AlertDialog(
                 onDismissRequest = { mostrarDialogoIngrediente = false },
-                title = { Text("Agregar Ingrediente") },
+                title = { Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "agregar_ingrediente")) },
                 text = {
                     Column {
                         TextField(
                             value = nombreIngrediente,
                             onValueChange = { nombreIngrediente = it },
-                            label = { Text("Nombre") },
+                            label = { Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "nombre")) },
                             singleLine = true
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         TextField(
                             value = cantidadIngrediente,
                             onValueChange = { cantidadIngrediente = it },
-                            label = { Text("Cantidad") },
+                            label = { Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "cantidad")) },
                             singleLine = true
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         TextField(
                             value = unidadIngrediente,
                             onValueChange = { unidadIngrediente = it },
-                            label = { Text("Unidad (gr, ml, taza, etc)") },
+                            label = { Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "unidad")) },
                             singleLine = true
                         )
                     }
@@ -651,13 +1013,13 @@ fun VerRecetaScreen(
                             } else {
                                 Toast.makeText(
                                     context,
-                                    "⚠️ Completa todos los campos",
+                                    com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "completa_campos"),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
                         }
                     ) {
-                        Text("Agregar")
+                        Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "agregar"))
                     }
                 },
                 dismissButton = {
@@ -667,7 +1029,202 @@ fun VerRecetaScreen(
                         cantidadIngrediente = ""
                         unidadIngrediente = ""
                     }) {
+                        Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "cancelar"))
+                    }
+                }
+            )
+        }
+
+        // 🆕 ========== DIÁLOGO: SELECTOR DE GALERÍA ==========
+        if (mostrarDialogoSeleccion && modoEditar) {
+            AlertDialog(
+                onDismissRequest = { mostrarDialogoSeleccion = false },
+                title = {
+                    Text(
+                        text = if (tipoSeleccion == "portada") "Cambiar Foto de Portada" else "Agregar Foto/Video",
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                text = {
+                    Column {
+                        Text("Elige una opción:")
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        Button(
+                            onClick = {
+                                mostrarDialogoSeleccion = false
+                                cargarMultimedia()
+                                mostrarSelectorGaleria = true
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF4CAF50)
+                            )
+                        ) {
+                            Text("🖼️ Elegir de galería")
+                        }
+                    }
+                },
+                confirmButton = {},
+                dismissButton = {
+                    Button(onClick = { mostrarDialogoSeleccion = false }) {
                         Text("Cancelar")
+                    }
+                }
+            )
+        }
+
+        // 🆕 ========== SELECTOR DE ARCHIVOS DE GALERÍA ==========
+        if (mostrarSelectorGaleria && modoEditar) {
+            AlertDialog(
+                onDismissRequest = { mostrarSelectorGaleria = false },
+                title = {
+                    Text(
+                        if (tipoSeleccion == "portada") "Selecciona una Foto" else "Selecciona Foto o Video",
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                text = {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 400.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        if (fotosDisponibles.isEmpty() && (tipoSeleccion == "portada" || videosDisponibles.isEmpty())) {
+                            Text(
+                                "No hay archivos disponibles.\nVe a Galería para tomar nuevas fotos/videos.",
+                                color = Color.Gray
+                            )
+                        } else {
+                            // Fotos
+                            if (fotosDisponibles.isNotEmpty()) {
+                                Text("📷 Fotos:", fontWeight = FontWeight.Bold)
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                fotosDisponibles.forEach { foto ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                val dbManager = DBManager(context)
+                                                dbManager.abrir()
+
+                                                if (tipoSeleccion == "portada") {
+                                                    // Si ya hay portada, liberarla primero
+                                                    if (fotoPortada != null && !fotoPortada!!.url.startsWith("drawable://")) {
+                                                        dbManager.liberarFotoDeReceta(fotoPortada!!.idFoto)
+                                                    }
+
+                                                    // Asignar nueva portada
+                                                    dbManager.asignarFotoAReceta(foto.idFoto, idReceta, esPortada = true)
+                                                    fotoPortada = FotoItem(foto.idFoto, foto.url, idReceta, true)
+                                                } else {
+                                                    // Agregar como referencia
+                                                    dbManager.asignarFotoAReceta(foto.idFoto, idReceta, esPortada = false)
+                                                    fotosReferencia = fotosReferencia + FotoItem(foto.idFoto, foto.url, idReceta, false)
+                                                }
+
+                                                dbManager.cerrar()
+                                                mostrarSelectorGaleria = false
+                                            }
+                                            .padding(vertical = 8.dp)
+                                            .background(Color(0xFFF5F5F5), RoundedCornerShape(8.dp))
+                                            .padding(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        AsyncImage(
+                                            model = Uri.parse(foto.url),
+                                            contentDescription = "Foto",
+                                            modifier = Modifier
+                                                .size(60.dp)
+                                                .border(1.dp, Color.Gray, RoundedCornerShape(4.dp)),
+                                            contentScale = ContentScale.Crop
+                                        )
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Text("Toca para seleccionar", fontSize = 14.sp)
+                                    }
+                                }
+                            }
+
+                            // Videos (solo en modo referencia)
+                            if (tipoSeleccion == "referencia" && videosDisponibles.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Text("🎥 Videos:", fontWeight = FontWeight.Bold)
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                videosDisponibles.forEach { video ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                val dbManager = DBManager(context)
+                                                dbManager.abrir()
+                                                dbManager.asignarVideoAReceta(video.idVideo, idReceta)
+                                                dbManager.cerrar()
+
+                                                videosReferencia = videosReferencia + VideoItem(video.idVideo, video.url, idReceta)
+                                                mostrarSelectorGaleria = false
+                                            }
+                                            .padding(vertical = 8.dp)
+                                            .background(Color(0xFFF5F5F5), RoundedCornerShape(8.dp))
+                                            .padding(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(60.dp)
+                                                .background(Color.DarkGray, RoundedCornerShape(4.dp)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text("▶️", fontSize = 24.sp)
+                                        }
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Text("Toca para seleccionar", fontSize = 14.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {},
+                dismissButton = {
+                    Button(onClick = { mostrarSelectorGaleria = false }) {
+                        Text("Cancelar")
+                    }
+                }
+            )
+        }
+
+        // 🆕 ========== DIÁLOGO VER FOTO EN GRANDE ==========
+        if (fotoParaVer != null) {
+            AlertDialog(
+                onDismissRequest = { fotoParaVer = null },
+                title = {
+                    Text(
+                        text = if (fotoParaVer!!.esPortada) "📸 Foto de Portada" else "📸 Foto de Referencia",
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                text = {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(400.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AsyncImage(
+                            model = Uri.parse(fotoParaVer!!.url),
+                            contentDescription = "Vista completa",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit
+                        )
+                    }
+                },
+                confirmButton = {
+                    Button(onClick = { fotoParaVer = null }) {
+                        Text("Cerrar")
                     }
                 }
             )
@@ -682,5 +1239,5 @@ fun VerRecetaScreenPreview() {
         VerRecetaScreen()
     }
 }
-//------------------------------------------ ¡Favorito!
+//------------------------------------------
 

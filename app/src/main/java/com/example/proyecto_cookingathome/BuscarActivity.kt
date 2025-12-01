@@ -5,6 +5,8 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
+import android.net.Uri
+import coil3.compose.AsyncImage
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -42,7 +44,8 @@ data class RecetaBusqueda(
     val descripcion: String,
     val tipoPlatillo: String,
     val nombreUsuario: String,
-    var esFavorito: Boolean = false
+    var esFavorito: Boolean = false,
+    val urlPortada: String? = null // URL de la foto de portada
 )
 
 class BuscarActivity : ComponentActivity() {
@@ -51,6 +54,8 @@ class BuscarActivity : ComponentActivity() {
 
         val idUsuario = intent.getIntExtra("idUsuario", -1)
         val nombreUsuario = intent.getStringExtra("nombreUsuario") ?: ""
+
+
 
         setContent {
             Proyecto_CookingatHomeTheme {
@@ -68,6 +73,13 @@ class BuscarActivity : ComponentActivity() {
 @Composable
 fun BuscarScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
     val context = LocalContext.current
+
+    //  OBTENER CONFIGURACIÓN
+    val fondoRes = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.obtenerFondo(context)
+    val colorTexto = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.obtenerColorTexto(context)
+
+    val noEncontrado = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "no_encontrado")
+    val intentarOtro = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "intente_otro")
 
     // Estados de búsqueda
     var textoBusqueda by remember { mutableStateOf("") }
@@ -112,7 +124,17 @@ fun BuscarScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                 val usuario = it.getString(it.getColumnIndexOrThrow("nombreUsuario"))
                 val esFav = dbManager.esFavorito(idUsuario, id)
 
-                recetas.add(RecetaBusqueda(id, nombre, desc, tipo, usuario, esFav))
+                // 🆕 Obtener foto de portada
+                var urlPortada: String? = null
+                val cursorPortada = dbManager.obtenerFotoPortada(id)
+                cursorPortada?.let { cp ->
+                    if (cp.moveToFirst()) {
+                        urlPortada = cp.getString(cp.getColumnIndexOrThrow("url"))
+                    }
+                    cp.close()
+                }
+
+                recetas.add(RecetaBusqueda(id, nombre, desc, tipo, usuario, esFav, urlPortada))
             }
             it.close()
         }
@@ -127,9 +149,9 @@ fun BuscarScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Fondo principal
+        // ✅ FONDO DINÁMICO
         Image(
-            painter = painterResource(id = R.drawable.fondo),
+            painter = painterResource(id = fondoRes),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
@@ -153,8 +175,8 @@ fun BuscarScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                 horizontalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = "Búsqueda",
-                    color = Color.Black,
+                    text = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "busqueda"),
+                    color = colorTexto,
                     style = TextStyle(
                         fontSize = 42.sp,
                         fontFamily = FontFamily(Font(R.font.lt_riwaya_regular))
@@ -179,7 +201,7 @@ fun BuscarScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.height(50.dp)
                 ) {
-                    Text("Buscar", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "buscar"), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
 
                 Spacer(modifier = Modifier.width(8.dp))
@@ -188,7 +210,7 @@ fun BuscarScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                 TextField(
                     value = textoBusqueda,
                     onValueChange = { textoBusqueda = it },
-                    placeholder = { Text("Nombre de receta...") },
+                    placeholder = { Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "nombre_receta")) },
                     singleLine = true,
                     modifier = Modifier
                         .weight(1f)
@@ -229,7 +251,7 @@ fun BuscarScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("Filtros:", fontWeight = FontWeight.Bold)
+                    Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "filtros"), fontWeight = FontWeight.Bold)
                     filtrosActivos.forEach { filtro ->
                         Box(
                             modifier = Modifier
@@ -266,9 +288,9 @@ fun BuscarScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                 ) {
                     Text(
                         text = if (textoBusqueda.isNotEmpty()) {
-                            "No se pudo encontrar una receta llamada\n\"$textoBusqueda\"\n\nIntente con un nombre diferente."
+                            "$noEncontrado \n\"$textoBusqueda\"\n\n $intentarOtro"
                         } else {
-                            "No hay recetas disponibles"
+                            com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "no_recetas_disponibles")
                         },
                         fontSize = 16.sp,
                         textAlign = TextAlign.Center,
@@ -321,15 +343,15 @@ fun BuscarScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
         if (mostrarDialogoFiltros) {
             AlertDialog(
                 onDismissRequest = { mostrarDialogoFiltros = false },
-                title = { Text("Filtrar por tipo de platillo") },
+                title = { Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "filtrar_tipo")) },
                 text = {
                     Column {
                         TextField(
                             value = nuevoFiltro,
                             onValueChange = { nuevoFiltro = it },
-                            label = { Text("Tipo de platillo") },
+                            label = { Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "tipo_platillo")) },
                             singleLine = true,
-                            placeholder = { Text("Ej: Desayuno, Sopa, Postre") }
+                            placeholder = { Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "ejemplo")) }
                         )
 
                         Spacer(modifier = Modifier.height(8.dp))
@@ -343,13 +365,13 @@ fun BuscarScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("+ Agregar filtro")
+                            Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "agregar_filtro"))
                         }
 
                         Spacer(modifier = Modifier.height(12.dp))
 
                         if (filtrosActivos.isNotEmpty()) {
-                            Text("Filtros activos:", fontWeight = FontWeight.Bold)
+                            Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "filtro_activo"), fontWeight = FontWeight.Bold)
                             filtrosActivos.forEach { filtro ->
                                 Row(
                                     modifier = Modifier
@@ -376,12 +398,12 @@ fun BuscarScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                         mostrarDialogoFiltros = false
                         realizarBusqueda()
                     }) {
-                        Text("Aplicar")
+                        Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "aplicar"))
                     }
                 },
                 dismissButton = {
                     Button(onClick = { mostrarDialogoFiltros = false }) {
-                        Text("Cancelar")
+                        Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "cancelar"))
                     }
                 }
             )
@@ -394,6 +416,8 @@ fun TarjetaRecetaBusqueda(
     receta: RecetaBusqueda,
     onClick: () -> Unit
 ) {
+    val context = LocalContext.current
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -408,22 +432,39 @@ fun TarjetaRecetaBusqueda(
                 .padding(12.dp),
             verticalAlignment = Alignment.Top
         ) {
-            // IMAGEN
-            Image(
-                painter = painterResource(id = R.drawable.icono_marco),
-                contentDescription = "Imagen receta",
+            // 🆕 IMAGEN (ahora con AsyncImage)
+            Box(
                 modifier = Modifier
                     .size(120.dp)
-                    .border(2.dp, Color.Gray, RoundedCornerShape(8.dp)),
-                contentScale = ContentScale.Crop
-            )
+                    .border(2.dp, Color.Gray, RoundedCornerShape(8.dp))
+                    .background(Color(0xFFFFF9E6), RoundedCornerShape(8.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (receta.urlPortada != null && !receta.urlPortada.startsWith("drawable://")) {
+                    // Mostrar foto real
+                    AsyncImage(
+                        model = Uri.parse(receta.urlPortada),
+                        contentDescription = "Portada de ${receta.nombre}",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    // Mostrar icono por defecto
+                    Image(
+                        painter = painterResource(id = R.drawable.icono_marco),
+                        contentDescription = "Sin portada",
+                        modifier = Modifier.size(80.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.width(12.dp))
 
             // INFORMACIÓN
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Platillo:",
+                    text = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "platillo") + ":",
                     fontSize = 14.sp,
                     color = Color.Gray
                 )
@@ -446,7 +487,7 @@ fun TarjetaRecetaBusqueda(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "Descripción:",
+                    text = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "descripcion") + ":",
                     fontSize = 12.sp,
                     color = Color.Gray
                 )

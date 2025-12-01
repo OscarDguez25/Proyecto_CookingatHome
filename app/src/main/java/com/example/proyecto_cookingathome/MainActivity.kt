@@ -173,16 +173,32 @@ fun LoginScreen() {
                     val usuarioExiste = dbManager.verificarUsuario(username, password)
 
                     if (usuarioExiste) {
-                        // ✅ OBTENER EL ID DEL USUARIO
+                        // Obtener ID del usuario
                         val idUsuario = dbManager.obtenerIdUsuario(username, password)
+
+                        // ✅ CARGAR Y GUARDAR CONFIGURACIÓN DEL USUARIO
+                        val cursorUsuario = dbManager.obtenerUsuarioCompleto(idUsuario)
+                        cursorUsuario?.let {
+                            if (it.moveToFirst()) {
+                                val tema = it.getString(it.getColumnIndexOrThrow("tema")) ?: "Clásico"
+                                val idioma = it.getString(it.getColumnIndexOrThrow("idioma")) ?: "Español"
+                                val notif = it.getInt(it.getColumnIndexOrThrow("notificaciones"))
+
+                                // Guardar en SharedPreferences
+                                com.example.proyecto_cookingathome.utils.ConfiguracionHelper.guardarConfiguracion(
+                                    context, tema, idioma, notif == 1
+                                )
+                                com.example.proyecto_cookingathome.utils.ConfiguracionHelper.guardarIdUsuario(
+                                    context, idUsuario
+                                )
+                            }
+                            it.close()
+                        }
 
                         message = "✅ Bienvenido, $username"
                         val intent = Intent(context, MenuActivity::class.java)
-
-                        // ✅ PASAR EL ID AL MENU
                         intent.putExtra("idUsuario", idUsuario)
                         intent.putExtra("nombreUsuario", username)
-
                         context.startActivity(intent)
                     } else {
                         message = "❌ Usuario o contraseña incorrectos"

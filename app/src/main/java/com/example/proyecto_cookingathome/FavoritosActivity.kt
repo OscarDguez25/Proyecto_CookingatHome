@@ -3,6 +3,8 @@ package com.example.proyecto_cookingathome
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.net.Uri
+import coil3.compose.AsyncImage
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -41,7 +43,8 @@ data class RecetaFavorita(
     val nombre: String,
     val descripcion: String,
     val tipoPlatillo: String,
-    val nombreUsuario: String
+    val nombreUsuario: String,
+    val urlPortada: String? = null // URL de la foto de portada
 )
 
 class FavoritosActivity : ComponentActivity() {
@@ -68,6 +71,14 @@ class FavoritosActivity : ComponentActivity() {
 fun FavoritosScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
     val context = LocalContext.current
 
+    // OBTENER CONFIGURACIÓN
+    val fondoRes = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.obtenerFondo(context)
+    val colorTexto = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.obtenerColorTexto(context)
+
+    val SeElimina = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "se_eliminara")
+    val TuFavoritos = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "de_favoritos")
+
+
     // Estado para la lista de favoritos
     var listaFavoritos by remember { mutableStateOf(listOf<RecetaFavorita>()) }
 
@@ -91,7 +102,18 @@ fun FavoritosScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                 val descripcion = it.getString(it.getColumnIndexOrThrow("descripcion")) ?: ""
                 val tipo = it.getString(it.getColumnIndexOrThrow("tipoPlatillo")) ?: ""
                 val usuario = it.getString(it.getColumnIndexOrThrow("nombreUsuario"))
-                favoritos.add(RecetaFavorita(idReceta, idFavorito, nombre, descripcion, tipo, usuario))
+
+                // 🆕 Obtener foto de portada
+                var urlPortada: String? = null
+                val cursorPortada = dbManager.obtenerFotoPortada(idReceta)
+                cursorPortada?.let { cp ->
+                    if (cp.moveToFirst()) {
+                        urlPortada = cp.getString(cp.getColumnIndexOrThrow("url"))
+                    }
+                    cp.close()
+                }
+
+                favoritos.add(RecetaFavorita(idReceta, idFavorito, nombre, descripcion, tipo, usuario, urlPortada))
             }
             it.close()
         }
@@ -105,9 +127,9 @@ fun FavoritosScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Fondo principal
+        // ✅ FONDO DINÁMICO
         Image(
-            painter = painterResource(id = R.drawable.fondo),
+            painter = painterResource(id = fondoRes),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
@@ -137,8 +159,8 @@ fun FavoritosScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Favoritos",
-                    color = Color.Black,
+                    text = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "favoritos"),
+                    color = colorTexto,
                     style = TextStyle(
                         fontSize = 42.sp,
                         fontFamily = FontFamily(Font(R.font.lt_riwaya_regular))
@@ -149,7 +171,7 @@ fun FavoritosScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
             // Mensaje cuando está en modo eliminar
             if (modoEliminar) {
                 Text(
-                    text = "Seleccione la receta que desea eliminar de favoritos",
+                    text = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "seleccionar_favorito_eliminar"),
                     color = Color.Red,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
@@ -176,10 +198,10 @@ fun FavoritosScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "No tienes recetas favoritas.\n¡Explora y guarda tus favoritas!",
+                            text = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "no_favoritos"),
                             fontSize = 18.sp,
                             textAlign = TextAlign.Center,
-                            color = Color.DarkGray
+                            color = colorTexto
                         )
                     }
                 }
@@ -263,7 +285,7 @@ fun FavoritosScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                                     android.widget.Toast
                                         .makeText(
                                             context,
-                                            "No hay favoritos para eliminar",
+                                            com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "sin_favorito"),
                                             android.widget.Toast.LENGTH_SHORT
                                         )
                                         .show()
@@ -285,12 +307,12 @@ fun FavoritosScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                 },
                 title = {
                     Text(
-                        "¿Eliminar de favoritos?",
+                        com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "preguntar_eliminar"),
                         fontWeight = FontWeight.Bold
                     )
                 },
                 text = {
-                    Text("Se eliminará \"${favoritoSeleccionado!!.nombre}\" de tus favoritos.")
+                    Text("$SeElimina \"${favoritoSeleccionado!!.nombre}\" $TuFavoritos")
                 },
                 confirmButton = {
                     Button(
@@ -306,7 +328,7 @@ fun FavoritosScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                                 android.widget.Toast
                                     .makeText(
                                         context,
-                                        "✅ Eliminado de favoritos",
+                                        com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "eliminado"),
                                         android.widget.Toast.LENGTH_SHORT
                                     )
                                     .show()
@@ -315,7 +337,7 @@ fun FavoritosScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                                 android.widget.Toast
                                     .makeText(
                                         context,
-                                        "❌ Error al eliminar",
+                                        com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "err_eliminar"),
                                         android.widget.Toast.LENGTH_SHORT
                                     )
                                     .show()
@@ -327,7 +349,7 @@ fun FavoritosScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
                     ) {
-                        Text("Eliminar", color = Color.White)
+                        Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "eliminar"), color = Color.White)
                     }
                 },
                 dismissButton = {
@@ -338,7 +360,7 @@ fun FavoritosScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                             modoEliminar = false
                         }
                     ) {
-                        Text("Cancelar")
+                        Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "cancelar"))
                     }
                 }
             )
@@ -379,15 +401,31 @@ fun TarjetaFavorito(
                 Text("⭐", fontSize = 20.sp)
             }
 
-            // Imagen del post-it
-            Image(
-                painter = painterResource(id = R.drawable.posti_portada),
-                contentDescription = "Imagen de receta",
+            // 🆕 Imagen de portada (con AsyncImage)
+            Box(
                 modifier = Modifier
                     .size(80.dp)
-                    .padding(4.dp),
-                contentScale = ContentScale.Fit
-            )
+                    .background(Color(0xFFFFF9E6), RoundedCornerShape(8.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (favorito.urlPortada != null && !favorito.urlPortada.startsWith("drawable://")) {
+                    // Mostrar foto real
+                    AsyncImage(
+                        model = Uri.parse(favorito.urlPortada),
+                        contentDescription = "Portada",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    // Mostrar icono por defecto
+                    Image(
+                        painter = painterResource(id = R.drawable.posti_portada),
+                        contentDescription = "Sin portada",
+                        modifier = Modifier.size(60.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(4.dp))
 

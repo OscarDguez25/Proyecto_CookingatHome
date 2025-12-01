@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -58,6 +57,11 @@ class UsuarioActivity : ComponentActivity() {
 fun UsuarioScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
+
+    // OBTENER CONFIGURACIÓN
+    val fondoRes = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.obtenerFondo(context)
+    val colorTexto = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.obtenerColorTexto(context)
+
 
     // Estados del formulario
     var nombre by remember { mutableStateOf("") }
@@ -116,9 +120,9 @@ fun UsuarioScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Fondo principal
+        // ✅ FONDO DINÁMICO
         Image(
-            painter = painterResource(id = R.drawable.fondo),
+            painter = painterResource(id = fondoRes),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
@@ -142,20 +146,21 @@ fun UsuarioScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
 
             // TÍTULO
             Text(
-                text = "Editar Perfil",
+                text = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "editar_perfil_titulo"),
                 fontSize = 42.sp,
+                color = colorTexto,
                 fontFamily = FontFamily(Font(R.font.lt_riwaya_regular)),
                 modifier = Modifier.padding(bottom = 32.dp)
             )
 
             // NOMBRE
-            CampoTexto(label = "Nombre de usuario", value = nombre, onValueChange = { nombre = it })
+            CampoTexto(label = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "nombre_usuario"), value = nombre, onValueChange = { nombre = it })
 
             Spacer(modifier = Modifier.height(10.dp))
 
             // CONTRASEÑA
             CampoContrasena(
-                label = "Nueva Contraseña (dejar vacío para no cambiar)",
+                label = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "nueva_contrasena"),
                 value = contrasena,
                 onValueChange = { contrasena = it },
                 mostrar = mostrarContrasena,
@@ -166,7 +171,7 @@ fun UsuarioScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
 
             // CONFIRMAR CONTRASEÑA
             CampoContrasena(
-                label = "Confirmar Contraseña",
+                label = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "confirmar_contrasena"),
                 value = confirmarContrasena,
                 onValueChange = { confirmarContrasena = it },
                 mostrar = mostrarConfirmar,
@@ -176,14 +181,15 @@ fun UsuarioScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
             Spacer(modifier = Modifier.height(10.dp))
 
             // CORREO
-            CampoTexto(label = "Correo electrónico", value = correo, onValueChange = { correo = it })
+            CampoTexto(label = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "correo_electronico"), value = correo, onValueChange = { correo = it })
 
             Spacer(modifier = Modifier.height(10.dp))
 
             // DESCRIPCIÓN
             Text(
-                text = "Descripción",
+                text = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "descripcion"),
                 fontSize = 18.sp,
+                color = colorTexto,
                 modifier = Modifier.align(Alignment.Start)
             )
             TextField(
@@ -203,8 +209,9 @@ fun UsuarioScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
 
             // GÉNERO
             Text(
-                text = "Género",
+                text = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "genero"),
                 fontSize = 18.sp,
+                color = colorTexto,
                 modifier = Modifier.align(Alignment.Start)
             )
             var expandedGenero by remember { mutableStateOf(false) }
@@ -215,7 +222,7 @@ fun UsuarioScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                     .clickable { expandedGenero = true }
                     .padding(12.dp)
             ) {
-                Text(text = genero.ifEmpty { "Selecciona un género" })
+                Text(text = genero.ifEmpty { com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "seleccionar_genero")})
                 DropdownMenu(
                     expanded = expandedGenero,
                     onDismissRequest = { expandedGenero = false }
@@ -236,8 +243,9 @@ fun UsuarioScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
 
             // ROL
             Text(
-                text = "Rol",
+                text = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "rol"),
                 fontSize = 18.sp,
+                color = colorTexto,
                 modifier = Modifier.align(Alignment.Start)
             )
             var expandedRol by remember { mutableStateOf(false) }
@@ -248,7 +256,7 @@ fun UsuarioScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                     .clickable { expandedRol = true }
                     .padding(12.dp)
             ) {
-                Text(text = if (rolSeleccionado.isEmpty()) "Selecciona un rol" else rolSeleccionado.substringAfter(","))
+                Text(text = if (rolSeleccionado.isEmpty()) com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "seleccionar_rol") else rolSeleccionado.substringAfter(","))
                 DropdownMenu(
                     expanded = expandedRol,
                     onDismissRequest = { expandedRol = false }
@@ -272,9 +280,9 @@ fun UsuarioScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
             Button(
                 onClick = {
                     if (nombre.isEmpty() || correo.isEmpty() || rolSeleccionado.isEmpty()) {
-                        Toast.makeText(context, "❌ Completa los campos obligatorios", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "campos_obligatorios"), Toast.LENGTH_SHORT).show()
                     } else if (contrasena.isNotEmpty() && contrasena != confirmarContrasena) {
-                        Toast.makeText(context, "❌ Las contraseñas no coinciden", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "contrasenas_no_coinciden"), Toast.LENGTH_SHORT).show()
                     } else {
                         val dbManager = DBManager(context)
                         dbManager.abrir()
@@ -307,10 +315,10 @@ fun UsuarioScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                         dbManager.cerrar()
 
                         if (resultado > 0) {
-                            Toast.makeText(context, "✅ Perfil actualizado correctamente", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "perfil_actualizado"), Toast.LENGTH_SHORT).show()
                             (context as? Activity)?.finish()
                         } else {
-                            Toast.makeText(context, "❌ Error al actualizar perfil", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "error_actualizar_perfil"), Toast.LENGTH_SHORT).show()
                         }
                     }
                 },
@@ -333,8 +341,8 @@ fun UsuarioScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        "💾 Guardar cambios",
-                        color = Color.White,
+                        com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "guardar_cambios"),
+                        color = colorTexto,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -384,6 +392,8 @@ fun CampoContrasena(
     mostrar: Boolean,
     onMostrarChange: (Boolean) -> Unit
 ) {
+    val context = LocalContext.current // ← AGREGAR ESTA LÍNEA
+
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(text = label, fontSize = 18.sp)
         TextField(
@@ -399,7 +409,10 @@ fun CampoContrasena(
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = mostrar, onCheckedChange = { onMostrarChange(it) })
-            Text(text = "Mostrar contraseña", fontSize = 14.sp)
+            Text(
+                text = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "mostrar_contrasena"),
+                fontSize = 14.sp
+            )
         }
     }
 }

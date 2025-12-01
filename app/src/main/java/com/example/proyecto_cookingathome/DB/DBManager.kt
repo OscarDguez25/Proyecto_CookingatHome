@@ -104,6 +104,7 @@ class DBManager(context: Context) {
                 idFoto INTEGER PRIMARY KEY AUTOINCREMENT,
                 url TEXT,
                 idReceta INTEGER,
+                esPortada INTEGER DEFAULT 0,
                 fechaSubida TEXT,
                 FOREIGN KEY(idReceta) REFERENCES receta(idReceta)
             )
@@ -590,41 +591,260 @@ class DBManager(context: Context) {
 
 
 
-    // ----------------- CRUD VIDEO -----------------------------------------------
-    fun insertarVideo(url: String, idReceta: Int, fecha: String): Long {
+// ----------------- CRUD VIDEO -----------------------------------------------
+
+    // 🆕 Insertar video (ahora con soporte para idReceta NULL)
+    fun insertarVideo(url: String, idReceta: Int?, fecha: String): Long {
         val valores = android.content.ContentValues().apply {
             put("url", url)
-            put("idReceta", idReceta)
+            if (idReceta != null) {
+                put("idReceta", idReceta)
+            } else {
+                putNull("idReceta")
+            }
             put("fechaSubida", fecha)
         }
         return baseDeDatos?.insert("video", null, valores) ?: -1
     }
 
+    // ✅ Obtener videos de una receta (EXISTENTE - ya lo tienes)
     fun obtenerVideosPorReceta(idReceta: Int): android.database.Cursor? {
         return baseDeDatos?.rawQuery("SELECT * FROM video WHERE idReceta = ?", arrayOf(idReceta.toString()))
     }
 
+    // 🆕 Obtener TODOS los videos sin receta asignada (para Galería)
+    fun obtenerVideosSinReceta(): android.database.Cursor? {
+        return baseDeDatos?.rawQuery(
+            "SELECT * FROM video WHERE idReceta IS NULL ORDER BY fechaSubida DESC",
+            null
+        )
+    }
+
+    // 🆕 Obtener TODOS los videos (tengan o no receta)
+    fun obtenerTodosLosVideos(): android.database.Cursor? {
+        return baseDeDatos?.rawQuery(
+            "SELECT * FROM video ORDER BY fechaSubida DESC",
+            null
+        )
+    }
+
+    // 🆕 Asignar un video a una receta
+    fun asignarVideoAReceta(idVideo: Int, idReceta: Int): Int {
+        val valores = android.content.ContentValues().apply {
+            put("idReceta", idReceta)
+        }
+        return baseDeDatos?.update("video", valores, "idVideo = ?", arrayOf(idVideo.toString())) ?: 0
+    }
+
+    // 🆕 Liberar video de receta (poner idReceta en NULL)
+    fun liberarVideoDeReceta(idVideo: Int): Int {
+        val valores = android.content.ContentValues().apply {
+            putNull("idReceta")
+        }
+        return baseDeDatos?.update("video", valores, "idVideo = ?", arrayOf(idVideo.toString())) ?: 0
+    }
+
+    // 🆕 Verificar si un video está siendo usado
+    fun videoEstaEnUso(idVideo: Int): Boolean {
+        val cursor = baseDeDatos?.rawQuery(
+            "SELECT idReceta FROM video WHERE idVideo = ?",
+            arrayOf(idVideo.toString())
+        )
+        var enUso = false
+        cursor?.let {
+            if (it.moveToFirst()) {
+                enUso = !it.isNull(it.getColumnIndexOrThrow("idReceta"))
+            }
+            it.close()
+        }
+        return enUso
+    }
+
+    // 🆕 Obtener la receta a la que pertenece un video
+    fun obtenerRecetaDeVideo(idVideo: Int): Int? {
+        val cursor = baseDeDatos?.rawQuery(
+            "SELECT idReceta FROM video WHERE idVideo = ?",
+            arrayOf(idVideo.toString())
+        )
+        var idReceta: Int? = null
+        cursor?.let {
+            if (it.moveToFirst() && !it.isNull(0)) {
+                idReceta = it.getInt(0)
+            }
+            it.close()
+        }
+        return idReceta
+    }
+
+    // ✅ Eliminar video (EXISTENTE - ya lo tienes)
     fun eliminarVideo(idVideo: Int): Int {
         return baseDeDatos?.delete("video", "idVideo = ?", arrayOf(idVideo.toString())) ?: 0
     }
 
-    // ----------------- CRUD FOTO -----------------------------------------------
-    fun insertarFoto(url: String, idReceta: Int, fecha: String): Long {
+    // 🆕 Eliminar físicamente el archivo de video y su registro
+    fun eliminarVideoCompleto(idVideo: Int, context: android.content.Context): Boolean {
+        val cursor = baseDeDatos?.rawQuery(
+            "SELECT url FROM video WHERE idVideo = ?",
+            arrayOf(idVideo.toString())
+        )
+
+        var urlVideo: String? = null
+        cursor?.let {
+            if (it.moveToFirst()) {
+                urlVideo = it.getString(0)
+            }
+            it.close()
+        }
+
+        urlVideo?.let {
+            val archivo = java.io.File(it)
+            if (archivo.exists()) {
+                archivo.delete()
+            }
+        }
+
+        return eliminarVideo(idVideo) > 0
+    }
+
+
+
+// ----------------- CRUD FOTO -----------------------------------------------
+
+    // 🆕 Insertar foto (ahora con esPortada)
+    fun insertarFoto(url: String, idReceta: Int?, esPortada: Boolean, fecha: String): Long {
         val valores = android.content.ContentValues().apply {
             put("url", url)
-            put("idReceta", idReceta)
+            if (idReceta != null) {
+                put("idReceta", idReceta)
+            } else {
+                putNull("idReceta") // Importante: guardar como NULL si no tiene receta
+            }
+            put("esPortada", if (esPortada) 1 else 0)
             put("fechaSubida", fecha)
         }
         return baseDeDatos?.insert("foto", null, valores) ?: -1
     }
 
+    // ✅ Obtener fotos de una receta (EXISTENTE - ya lo tienes)
     fun obtenerFotosPorReceta(idReceta: Int): android.database.Cursor? {
         return baseDeDatos?.rawQuery("SELECT * FROM foto WHERE idReceta = ?", arrayOf(idReceta.toString()))
     }
 
+    // 🆕 Obtener SOLO la foto portada de una receta
+    fun obtenerFotoPortada(idReceta: Int): android.database.Cursor? {
+        return baseDeDatos?.rawQuery(
+            "SELECT * FROM foto WHERE idReceta = ? AND esPortada = 1 LIMIT 1",
+            arrayOf(idReceta.toString())
+        )
+    }
+
+    // 🆕 Obtener fotos de referencia (no portada) de una receta
+    fun obtenerFotosReferencia(idReceta: Int): android.database.Cursor? {
+        return baseDeDatos?.rawQuery(
+            "SELECT * FROM foto WHERE idReceta = ? AND esPortada = 0",
+            arrayOf(idReceta.toString())
+        )
+    }
+
+    // 🆕 Obtener TODAS las fotos sin receta asignada (para mostrar en Galería)
+    fun obtenerFotosSinReceta(): android.database.Cursor? {
+        return baseDeDatos?.rawQuery(
+            "SELECT * FROM foto WHERE idReceta IS NULL ORDER BY fechaSubida DESC",
+            null
+        )
+    }
+
+    // 🆕 Obtener TODAS las fotos de la galería (tengan o no receta)
+    fun obtenerTodasLasFotos(): android.database.Cursor? {
+        return baseDeDatos?.rawQuery(
+            "SELECT * FROM foto ORDER BY fechaSubida DESC",
+            null
+        )
+    }
+
+    // 🆕 Asignar una foto a una receta (cambiar idReceta de NULL a un valor)
+    fun asignarFotoAReceta(idFoto: Int, idReceta: Int, esPortada: Boolean = false): Int {
+        val valores = android.content.ContentValues().apply {
+            put("idReceta", idReceta)
+            put("esPortada", if (esPortada) 1 else 0)
+        }
+        return baseDeDatos?.update("foto", valores, "idFoto = ?", arrayOf(idFoto.toString())) ?: 0
+    }
+
+    // 🆕 Liberar foto de receta (poner idReceta en NULL y esPortada en 0)
+    fun liberarFotoDeReceta(idFoto: Int): Int {
+        val valores = android.content.ContentValues().apply {
+            putNull("idReceta")
+            put("esPortada", 0)
+        }
+        return baseDeDatos?.update("foto", valores, "idFoto = ?", arrayOf(idFoto.toString())) ?: 0
+    }
+
+    // 🆕 Verificar si una foto está siendo usada en alguna receta
+    fun fotoEstaEnUso(idFoto: Int): Boolean {
+        val cursor = baseDeDatos?.rawQuery(
+            "SELECT idReceta FROM foto WHERE idFoto = ?",
+            arrayOf(idFoto.toString())
+        )
+        var enUso = false
+        cursor?.let {
+            if (it.moveToFirst()) {
+                enUso = !it.isNull(it.getColumnIndexOrThrow("idReceta"))
+            }
+            it.close()
+        }
+        return enUso
+    }
+
+    // 🆕 Obtener la receta a la que pertenece una foto (para validaciones)
+    fun obtenerRecetaDeFoto(idFoto: Int): Int? {
+        val cursor = baseDeDatos?.rawQuery(
+            "SELECT idReceta FROM foto WHERE idFoto = ?",
+            arrayOf(idFoto.toString())
+        )
+        var idReceta: Int? = null
+        cursor?.let {
+            if (it.moveToFirst() && !it.isNull(0)) {
+                idReceta = it.getInt(0)
+            }
+            it.close()
+        }
+        return idReceta
+    }
+
+    // ✅ Eliminar foto (EXISTENTE - ya lo tienes)
     fun eliminarFoto(idFoto: Int): Int {
         return baseDeDatos?.delete("foto", "idFoto = ?", arrayOf(idFoto.toString())) ?: 0
     }
+
+    // 🆕 Eliminar físicamente el archivo de foto y su registro en BD
+    fun eliminarFotoCompleta(idFoto: Int, context: android.content.Context): Boolean {
+        // Obtener la URL antes de eliminar
+        val cursor = baseDeDatos?.rawQuery(
+            "SELECT url FROM foto WHERE idFoto = ?",
+            arrayOf(idFoto.toString())
+        )
+
+        var urlFoto: String? = null
+        cursor?.let {
+            if (it.moveToFirst()) {
+                urlFoto = it.getString(0)
+            }
+            it.close()
+        }
+
+        // Eliminar archivo físico
+        urlFoto?.let {
+            val archivo = java.io.File(it)
+            if (archivo.exists()) {
+                archivo.delete()
+            }
+        }
+
+        // Eliminar registro de BD
+        return eliminarFoto(idFoto) > 0
+    }
+
 
     // ----------------- CRUD AUDIO -----------------------------------------------
     fun insertarAudio(url: String, idReceta: Int, fecha: String): Long {
@@ -664,7 +884,4 @@ class DBManager(context: Context) {
     fun eliminarComentario(idComentario: Int): Int {
         return baseDeDatos?.delete("comentario", "idComentario = ?", arrayOf(idComentario.toString())) ?: 0
     }
-
-
-
 }

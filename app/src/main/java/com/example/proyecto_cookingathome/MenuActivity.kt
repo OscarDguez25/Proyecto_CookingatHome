@@ -24,13 +24,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.proyecto_cookingathome.ui.theme.Proyecto_CookingatHomeTheme
 import androidx.compose.ui.platform.LocalContext
+import com.example.proyecto_cookingathome.utils.ConfiguracionHelper
 
 
 class MenuActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // ✅ RECIBIR EL ID DEL USUARIO
         val idUsuario = intent.getIntExtra("idUsuario", -1)
         val nombreUsuario = intent.getStringExtra("nombreUsuario") ?: ""
 
@@ -49,11 +49,17 @@ class MenuActivity : ComponentActivity() {
 
 @Composable
 fun MenuScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
+    val context = LocalContext.current
+
+    // ✅ OBTENER CONFIGURACIÓN
+    val fondoRes = ConfiguracionHelper.obtenerFondo(context)
+    val colorTexto = ConfiguracionHelper.obtenerColorTexto(context)
+
     Box(modifier = Modifier.fillMaxSize()) {
 
-        // Fondo principal
+        // ✅ FONDO DINÁMICO
         Image(
-            painter = painterResource(id = R.drawable.fondo),
+            painter = painterResource(id = fondoRes),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
@@ -81,9 +87,10 @@ fun MenuScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Menú",
+                text = ConfiguracionHelper.getString(context, "menu"), // ✅ TEXTO DINÁMICO
                 fontSize = 42.sp,
                 fontFamily = FontFamily(Font(R.font.lt_riwaya_regular)),
+                color = colorTexto // ✅ COLOR DINÁMICO
             )
         }
 
@@ -92,7 +99,7 @@ fun MenuScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.offset(x = 120.dp, y = 160.dp)
         ) {
-            BotonMenu(texto = "Buscar", idUsuario = idUsuario, nombreUsuario = nombreUsuario)
+            BotonMenu(texto = ConfiguracionHelper.getString(context, "buscar"), idUsuario = idUsuario, nombreUsuario = nombreUsuario, accion = "buscar")
             Spacer(modifier = Modifier.width(20.dp))
             Image(
                 painter = painterResource(id = R.drawable.icono_busqueda),
@@ -106,7 +113,7 @@ fun MenuScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.offset(x = 103.dp, y = 240.dp)
         ) {
-            BotonMenu(texto = "Biblioteca", idUsuario = idUsuario, nombreUsuario = nombreUsuario)
+            BotonMenu(texto = ConfiguracionHelper.getString(context, "biblioteca"), idUsuario = idUsuario, nombreUsuario = nombreUsuario, accion = "biblioteca")
             Spacer(modifier = Modifier.width(20.dp))
             Image(
                 painter = painterResource(id = R.drawable.icono_biblioteca),
@@ -120,7 +127,7 @@ fun MenuScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.offset(x = 75.dp, y = 320.dp)
         ) {
-            BotonMenu(texto = "Favoritos", idUsuario = idUsuario, nombreUsuario = nombreUsuario)
+            BotonMenu(texto = ConfiguracionHelper.getString(context, "favoritos"), idUsuario = idUsuario, nombreUsuario = nombreUsuario, accion = "favoritos")
             Spacer(modifier = Modifier.width(20.dp))
             Image(
                 painter = painterResource(id = R.drawable.icono_favorito),
@@ -134,7 +141,7 @@ fun MenuScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.offset(x = 30.dp, y = 400.dp)
         ) {
-            BotonMenu(texto = "Galería", idUsuario = idUsuario, nombreUsuario = nombreUsuario)
+            BotonMenu(texto = ConfiguracionHelper.getString(context, "galeria"), idUsuario = idUsuario, nombreUsuario = nombreUsuario, accion = "galeria")
             Spacer(modifier = Modifier.width(20.dp))
             Image(
                 painter = painterResource(id = R.drawable.icono_galeria),
@@ -148,7 +155,7 @@ fun MenuScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.offset(x = 10.dp, y = 480.dp)
         ) {
-            BotonMenu(texto = "Configuración", idUsuario = idUsuario, nombreUsuario = nombreUsuario)
+            BotonMenu(texto = ConfiguracionHelper.getString(context, "configuracion"), idUsuario = idUsuario, nombreUsuario = nombreUsuario, accion = "configuracion")
             Spacer(modifier = Modifier.width(20.dp))
             Image(
                 painter = painterResource(id = R.drawable.icono_configuracion),
@@ -160,21 +167,23 @@ fun MenuScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
 }
 
 @Composable
-fun BotonMenu(texto: String, idUsuario: Int, nombreUsuario: String) {
+fun BotonMenu(texto: String, idUsuario: Int, nombreUsuario: String, accion: String) {
     val context = LocalContext.current
+
+    // ✅ COLOR DE TEXTO DINÁMICO
+    val colorTexto = ConfiguracionHelper.obtenerColorTexto(context)
+
     Button(
         onClick = {
-            // Acción de los botones - PASANDO EL ID A CADA ACTIVITY
-            val intent = when (texto) {
-                "Buscar" -> Intent(context, BuscarActivity::class.java)
-                "Biblioteca" -> Intent(context, BibliotecaActivity::class.java)
-                "Favoritos" -> Intent(context, FavoritosActivity::class.java)
-                "Galería" -> Intent(context, GaleriaActivity::class.java)
-                "Configuración" -> Intent(context, ConfiguracionActivity::class.java)
+            val intent = when (accion) {
+                "buscar" -> Intent(context, BuscarActivity::class.java)
+                "biblioteca" -> Intent(context, BibliotecaActivity::class.java)
+                "favoritos" -> Intent(context, FavoritosActivity::class.java)
+                "galeria" -> Intent(context, GaleriaActivity::class.java)
+                "configuracion" -> Intent(context, ConfiguracionActivity::class.java)
                 else -> null
             }
 
-            // ✅ PASAR EL ID A LA ACTIVITY CORRESPONDIENTE
             intent?.apply {
                 putExtra("idUsuario", idUsuario)
                 putExtra("nombreUsuario", nombreUsuario)
@@ -203,7 +212,7 @@ fun BotonMenu(texto: String, idUsuario: Int, nombreUsuario: String) {
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily(Font(R.font.lt_riwaya_regular)),
-                color = Color.Black
+                color = Color.Black // Los botones mantienen el texto negro
             )
         }
     }

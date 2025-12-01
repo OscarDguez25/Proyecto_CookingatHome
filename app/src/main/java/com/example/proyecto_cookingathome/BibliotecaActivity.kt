@@ -3,6 +3,8 @@ package com.example.proyecto_cookingathome
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.net.Uri
+import coil3.compose.AsyncImage
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -39,7 +41,8 @@ data class RecetaItem(
     val idReceta: Int,
     val nombre: String,
     val descripcion: String,
-    val tipoPlatillo: String
+    val tipoPlatillo: String,
+    val urlPortada: String? = null // URL de la foto de portada
 )
 
 class BibliotecaActivity : ComponentActivity() {
@@ -66,6 +69,10 @@ class BibliotecaActivity : ComponentActivity() {
 fun BibliotecaScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
     val context = LocalContext.current
 
+    // ✅ OBTENER CONFIGURACIÓN
+    val fondoRes = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.obtenerFondo(context)
+    val colorTexto = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.obtenerColorTexto(context)
+
     // Estado para la lista de recetas
     var listaRecetas by remember { mutableStateOf(listOf<RecetaItem>()) }
 
@@ -87,7 +94,18 @@ fun BibliotecaScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                 val nombre = it.getString(it.getColumnIndexOrThrow("nombre"))
                 val descripcion = it.getString(it.getColumnIndexOrThrow("descripcion")) ?: ""
                 val tipo = it.getString(it.getColumnIndexOrThrow("tipoPlatillo")) ?: ""
-                recetas.add(RecetaItem(id, nombre, descripcion, tipo))
+
+                // 🆕 Obtener foto de portada
+                var urlPortada: String? = null
+                val cursorPortada = dbManager.obtenerFotoPortada(id)
+                cursorPortada?.let { cp ->
+                    if (cp.moveToFirst()) {
+                        urlPortada = cp.getString(cp.getColumnIndexOrThrow("url"))
+                    }
+                    cp.close()
+                }
+
+                recetas.add(RecetaItem(id, nombre, descripcion, tipo, urlPortada))
             }
             it.close()
         }
@@ -101,9 +119,9 @@ fun BibliotecaScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Fondo principal
+        // ✅ FONDO DINÁMICO
         Image(
-            painter = painterResource(id = R.drawable.fondo),
+            painter = painterResource(id = fondoRes),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
@@ -115,6 +133,10 @@ fun BibliotecaScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
             contentDescription = null,
             modifier = Modifier.fillMaxSize()
         )
+
+        // x = mover a la izquierda || x- = mover a la derecha
+        // y = mover hacia bajo || y- = mover hacia arriba
+        // espacio de 80
 
         Column(
             modifier = Modifier.fillMaxSize()
@@ -128,8 +150,8 @@ fun BibliotecaScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Biblioteca",
-                    color = Color.Black,
+                    text = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "biblioteca"),
+                    color = colorTexto,
                     style = TextStyle(
                         fontSize = 42.sp,
                         fontFamily = FontFamily(Font(R.font.lt_riwaya_regular))
@@ -140,7 +162,7 @@ fun BibliotecaScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
             // Mensaje cuando está en modo eliminar
             if (modoEliminar) {
                 Text(
-                    text = "Seleccione la receta que desea eliminar",
+                    text = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "seleccionar_eliminar"),
                     color = Color.Red,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
@@ -161,10 +183,10 @@ fun BibliotecaScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "No tienes recetas guardadas.\n¡Crea tu primera receta!",
+                        text = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "no_recetas"),
                         fontSize = 18.sp,
                         textAlign = TextAlign.Center,
-                        color = Color.DarkGray
+                        color = colorTexto
                     )
                 }
             } else {
@@ -281,12 +303,12 @@ fun BibliotecaScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                 },
                 title = {
                     Text(
-                        "¿Estás seguro de eliminar esta receta?",
+                        com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "confirmar_eliminar_receta"),
                         fontWeight = FontWeight.Bold
                     )
                 },
                 text = {
-                    Text("Se eliminará: \"${recetaSeleccionada!!.nombre}\"")
+                    Text("${com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "eliminar")}: \"${recetaSeleccionada!!.nombre}\"")
                 },
                 confirmButton = {
                     Button(
@@ -312,14 +334,14 @@ fun BibliotecaScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                             if (resultado > 0) {
                                 android.widget.Toast.makeText(
                                     context,
-                                    "✅ Receta eliminada",
+                                    "✅ ${com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "receta_eliminada")}",
                                     android.widget.Toast.LENGTH_SHORT
                                 ).show()
                                 cargarRecetas() // Recargar lista
                             } else {
                                 android.widget.Toast.makeText(
                                     context,
-                                    "❌ Error al eliminar",
+                                    "❌ ${com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "error_eliminar")}",
                                     android.widget.Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -330,7 +352,7 @@ fun BibliotecaScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
                     ) {
-                        Text("Aceptar", color = Color.White)
+                        Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "aceptar"), color = Color.White)
                     }
                 },
                 dismissButton = {
@@ -341,7 +363,7 @@ fun BibliotecaScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                             modoEliminar = false
                         }
                     ) {
-                        Text("Cancelar")
+                        Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "cancelar"))
                     }
                 }
             )
@@ -374,15 +396,31 @@ fun TarjetaReceta(
                 .padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Imagen del post-it
-            Image(
-                painter = painterResource(id = R.drawable.posti_portada),
-                contentDescription = "Imagen de receta",
+            // 🆕 Imagen de portada (con AsyncImage)
+            Box(
                 modifier = Modifier
                     .size(100.dp)
-                    .padding(4.dp),
-                contentScale = ContentScale.Fit
-            )
+                    .background(Color(0xFFFFF9E6), RoundedCornerShape(8.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (receta.urlPortada != null && !receta.urlPortada.startsWith("drawable://")) {
+                    // Mostrar foto real
+                    AsyncImage(
+                        model = Uri.parse(receta.urlPortada),
+                        contentDescription = "Portada",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    // Mostrar icono por defecto
+                    Image(
+                        painter = painterResource(id = R.drawable.posti_portada),
+                        contentDescription = "Sin portada",
+                        modifier = Modifier.size(80.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(8.dp))
 

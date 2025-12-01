@@ -57,6 +57,10 @@ fun ConfiguracionScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
 
+    // ✅ OBTENER CONFIGURACIÓN
+    val fondoRes = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.obtenerFondo(context)
+    val colorTexto = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.obtenerColorTexto(context)
+
     // Estados para datos del usuario
     var nombre by remember { mutableStateOf("") }
     var correo by remember { mutableStateOf("") }
@@ -115,9 +119,9 @@ fun ConfiguracionScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Fondo principal
+        // ✅ FONDO DINÁMICO
         Image(
-            painter = painterResource(id = R.drawable.fondo),
+            painter = painterResource(id = fondoRes),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
@@ -141,25 +145,64 @@ fun ConfiguracionScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
 
             // TÍTULO
             Text(
-                text = "Configuración",
+                text = com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "configuracion"),
                 fontSize = 42.sp,
                 fontFamily = FontFamily(Font(R.font.lt_riwaya_regular)),
+                color = colorTexto,
                 modifier = Modifier.padding(bottom = 24.dp)
             )
 
             // ========== SECCIÓN PERFIL ==========
-            SeccionTitulo("👤 PERFIL")
+            Text(
+                text = "👤 " + com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "perfil"),
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = colorTexto,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp)
+            )
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF9E6))
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    DatoUsuario("Nombre", nombre)
-                    DatoUsuario("Correo", correo)
-                    DatoUsuario("Descripción", descripcion.ifEmpty { "Sin descripción" })
-                    DatoUsuario("Género", genero.ifEmpty { "No especificado" })
-                    DatoUsuario("Rol", rol)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "nombre") + ":", fontSize = 14.sp, color = Color.Gray)
+                        Text(nombre, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "correo") + ":", fontSize = 14.sp, color = Color.Gray)
+                        Text(correo, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "descripcion") + ":", fontSize = 14.sp, color = Color.Gray)
+                        Text(descripcion.ifEmpty { com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "sin_descripcion") }, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "genero") + ":", fontSize = 14.sp, color = Color.Gray)
+                        Text(genero.ifEmpty { com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "no_especificado") }, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "rol") + ":", fontSize = 14.sp, color = Color.Gray)
+                        Text(rol, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                    }
 
                     Spacer(modifier = Modifier.height(12.dp))
 
@@ -175,7 +218,7 @@ fun ConfiguracionScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                             containerColor = Color(0xFFDAA520)
                         )
                     ) {
-                        Text("📝 Editar perfil")
+                        Text("📝 " + com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "editar_perfil"))
                     }
                 }
             }
@@ -183,14 +226,22 @@ fun ConfiguracionScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
             Divider(modifier = Modifier.padding(vertical = 16.dp), thickness = 2.dp)
 
             // ========== SECCIÓN APARIENCIA ==========
-            SeccionTitulo("🎨 APARIENCIA")
+            Text(
+                text = "🎨 " + com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "apariencia"),
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = colorTexto,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp)
+            )
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF9E6))
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Tema:", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "tema") + ":", fontWeight = FontWeight.Bold, fontSize = 16.sp)
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -201,20 +252,20 @@ fun ConfiguracionScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                                 selected = temaSeleccionado == "Clásico",
                                 onClick = { temaSeleccionado = "Clásico" }
                             )
-                            Text("Clásico")
+                            Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "clasico"))
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(
                                 selected = temaSeleccionado == "Oscuro",
                                 onClick = { temaSeleccionado = "Oscuro" }
                             )
-                            Text("Oscuro")
+                            Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "oscuro"))
                         }
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    Text("Idioma:", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "idioma") + ":", fontWeight = FontWeight.Bold, fontSize = 16.sp)
 
                     var expandedIdioma by remember { mutableStateOf(false) }
                     Box(
@@ -251,7 +302,7 @@ fun ConfiguracionScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
             Divider(modifier = Modifier.padding(vertical = 16.dp), thickness = 2.dp)
 
             // ========== SECCIÓN NOTIFICACIONES ==========
-            SeccionTitulo("🔔 NOTIFICACIONES")
+            SeccionTitulo("🔔 " + com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "notificaciones"))
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -264,7 +315,7 @@ fun ConfiguracionScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Activar notificaciones", fontSize = 16.sp)
+                    Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "activar_notificaciones"), fontSize = 16.sp)
                     Switch(
                         checked = notificacionesActivas,
                         onCheckedChange = { notificacionesActivas = it }
@@ -275,7 +326,7 @@ fun ConfiguracionScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
             Divider(modifier = Modifier.padding(vertical = 16.dp), thickness = 2.dp)
 
             // ========== SECCIÓN DATOS ==========
-            SeccionTitulo("📊 DATOS")
+            SeccionTitulo("📊 " + com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "datos"))
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -286,7 +337,7 @@ fun ConfiguracionScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Mis recetas:", fontSize = 16.sp)
+                        Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "mis_recetas"), fontSize = 16.sp)
                         Text(numRecetas.toString(), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -294,7 +345,7 @@ fun ConfiguracionScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Favoritos:", fontSize = 16.sp)
+                        Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "favoritos") + ":", fontSize = 16.sp)
                         Text(numFavoritos.toString(), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     }
                 }
@@ -320,7 +371,13 @@ fun ConfiguracionScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                             // Actualizar idConfiguracion del usuario
                             dbManager.actualizarIdConfiguracion(idUsuario, nuevoIdConfig.toInt())
                             idConfiguracion = nuevoIdConfig.toInt()
-                            Toast.makeText(context, "✅ Configuración guardada", Toast.LENGTH_SHORT).show()
+
+                            // ✅ GUARDAR EN SHAREDPREFERENCES Y RECARGAR
+                            com.example.proyecto_cookingathome.utils.ConfiguracionHelper.guardarConfiguracion(
+                                context, temaSeleccionado, idiomaSeleccionado, notificacionesActivas
+                            )
+                            Toast.makeText(context, "✅ ${com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "configuracion_guardada")}", Toast.LENGTH_SHORT).show()
+                            (context as? Activity)?.recreate() // ✅ RECARGAR ACTIVITY
                         }
                     } else {
                         // Actualizar configuración existente
@@ -332,7 +389,12 @@ fun ConfiguracionScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                         )
 
                         if (resultado > 0) {
-                            Toast.makeText(context, "✅ Configuración actualizada", Toast.LENGTH_SHORT).show()
+                            // ✅ GUARDAR EN SHAREDPREFERENCES Y RECARGAR
+                            com.example.proyecto_cookingathome.utils.ConfiguracionHelper.guardarConfiguracion(
+                                context, temaSeleccionado, idiomaSeleccionado, notificacionesActivas
+                            )
+                            Toast.makeText(context, "✅ ${com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "configuracion_actualizada")}", Toast.LENGTH_SHORT).show()
+                            (context as? Activity)?.recreate() // ✅ RECARGAR ACTIVITY
                         }
                     }
 
@@ -357,7 +419,7 @@ fun ConfiguracionScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        "✅ Guardar cambios",
+                        com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "guardar_cambios"),
                         color = Color.White,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
@@ -376,7 +438,7 @@ fun ConfiguracionScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935)),
                 shape = RoundedCornerShape(30.dp)
             ) {
-                Text("🚪 Cerrar sesión", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "cerrar_sesion"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -399,8 +461,8 @@ fun ConfiguracionScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
         if (mostrarDialogoCerrarSesion) {
             AlertDialog(
                 onDismissRequest = { mostrarDialogoCerrarSesion = false },
-                title = { Text("¿Cerrar sesión?") },
-                text = { Text("¿Estás seguro de que deseas cerrar sesión?") },
+                title = { Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "cerrar_sesion_titulo")) },
+                text = { Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "confirmar_cerrar_sesion")) },
                 confirmButton = {
                     Button(
                         onClick = {
@@ -411,12 +473,12 @@ fun ConfiguracionScreen(idUsuario: Int = -1, nombreUsuario: String = "") {
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
                     ) {
-                        Text("Sí, cerrar sesión")
+                        Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "si_cerrar_sesion"))
                     }
                 },
                 dismissButton = {
                     Button(onClick = { mostrarDialogoCerrarSesion = false }) {
-                        Text("Cancelar")
+                        Text(com.example.proyecto_cookingathome.utils.ConfiguracionHelper.getString(context, "cancelar"))
                     }
                 }
             )
